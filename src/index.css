@@ -1,0 +1,308 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: light dark;
+
+  --cf-bg-light: #f4f7fb;
+  --cf-bg-dark: #0b1220;
+  --cf-surface-light: #ffffff;
+  --cf-surface-dark: #111a2e;
+  --cf-surface-muted-light: #eef2f7;
+  --cf-surface-muted-dark: #18233a;
+  --cf-border-light: #d3dce8;
+  --cf-border-dark: #283652;
+  --cf-text-light: #0f172a;
+  --cf-text-dark: #f1f5f9;
+  --cf-text-muted-light: #475569;
+  --cf-text-muted-dark: #94a3b8;
+  --cf-brand-light: #0f4c81;
+  --cf-brand-dark: #38bdf8;
+  --cf-brand-contrast-light: #ffffff;
+  --cf-brand-contrast-dark: #071324;
+  --cf-danger-light: #b91c1c;
+  --cf-danger-dark: #f87171;
+  --cf-focus-light: #0b57d0;
+  --cf-focus-dark: #60a5fa;
+
+  --cf-bg: var(--cf-bg-light);
+  --cf-surface: var(--cf-surface-light);
+  --cf-surface-muted: var(--cf-surface-muted-light);
+  --cf-border: var(--cf-border-light);
+  --cf-text: var(--cf-text-light);
+  --cf-text-muted: var(--cf-text-muted-light);
+  --cf-brand: var(--cf-brand-light);
+  --cf-brand-contrast: var(--cf-brand-contrast-light);
+  --cf-danger: var(--cf-danger-light);
+  --cf-focus: var(--cf-focus-light);
+  --cf-scrollbar-track: #e2e8f0;
+  --cf-scrollbar-thumb: #64748b;
+
+  @media (prefers-color-scheme: dark) {
+    --cf-bg: var(--cf-bg-dark);
+    --cf-surface: var(--cf-surface-dark);
+    --cf-surface-muted: var(--cf-surface-muted-dark);
+    --cf-border: var(--cf-border-dark);
+    --cf-text: var(--cf-text-dark);
+    --cf-text-muted: var(--cf-text-muted-dark);
+    --cf-brand: var(--cf-brand-dark);
+    --cf-brand-contrast: var(--cf-brand-contrast-dark);
+    --cf-danger: var(--cf-danger-dark);
+    --cf-focus: var(--cf-focus-dark);
+    --cf-scrollbar-track: #111827;
+    --cf-scrollbar-thumb: #64748b;
+  }
+
+  @supports (color: light-dark(white, black)) {
+    --cf-bg: light-dark(var(--cf-bg-light), var(--cf-bg-dark));
+    --cf-surface: light-dark(var(--cf-surface-light), var(--cf-surface-dark));
+    --cf-surface-muted: light-dark(var(--cf-surface-muted-light), var(--cf-surface-muted-dark));
+    --cf-border: light-dark(var(--cf-border-light), var(--cf-border-dark));
+    --cf-text: light-dark(var(--cf-text-light), var(--cf-text-dark));
+    --cf-text-muted: light-dark(var(--cf-text-muted-light), var(--cf-text-muted-dark));
+    --cf-brand: light-dark(var(--cf-brand-light), var(--cf-brand-dark));
+    --cf-brand-contrast: light-dark(var(--cf-brand-contrast-light), var(--cf-brand-contrast-dark));
+    --cf-danger: light-dark(var(--cf-danger-light), var(--cf-danger-dark));
+    --cf-focus: light-dark(var(--cf-focus-light), var(--cf-focus-dark));
+    --cf-scrollbar-track: light-dark(#e2e8f0, #111827);
+    --cf-scrollbar-thumb: light-dark(#64748b, #64748b);
+  }
+
+  accent-color: var(--cf-brand);
+  scrollbar-color: var(--cf-scrollbar-thumb) var(--cf-scrollbar-track);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+html,
+body {
+  margin: 0;
+  min-block-size: 100%;
+  background-color: var(--cf-bg);
+  color: var(--cf-text);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Accessible focus indicator */
+:where(a:any-link, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--cf-focus);
+  outline-offset: 2px;
+}
+
+/* Canonical visually hidden utility (keeps skip links focusable) */
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+.skip-link:focus-visible {
+  position: fixed;
+  inset-block-start: 0.75rem;
+  inset-inline-start: 0.75rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background-color: var(--cf-brand);
+  color: var(--cf-brand-contrast);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* Native <dialog> modal scroll containment & styling */
+dialog {
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--cf-border);
+  border-radius: 1rem;
+  background-color: var(--cf-surface);
+  color: var(--cf-text);
+  max-inline-size: min(94vw, 42rem);
+  max-block-size: 90dvh;
+  box-shadow: 0 24px 48px -12px rgb(15 23 42 / 0.35);
+}
+
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  background-color: rgb(15 23 42 / 0.6);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+/* Form controls: prevent iOS zoom (>=16px), accessible tap targets, :user-invalid styling */
+.cf-input,
+.cf-select,
+.cf-textarea {
+  font: inherit;
+  font-size: max(1rem, 1em);
+  min-block-size: 44px;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.625rem;
+  border: 1px solid var(--cf-border);
+  background-color: var(--cf-surface);
+  color: var(--cf-text);
+  inline-size: 100%;
+  box-sizing: border-box;
+}
+
+@media (pointer: coarse) {
+  .cf-input,
+  .cf-select,
+  .cf-textarea {
+    min-block-size: 48px;
+  }
+}
+
+.cf-input:user-invalid,
+.cf-select:user-invalid,
+.cf-textarea:user-invalid,
+.cf-input[aria-invalid="true"],
+.cf-select[aria-invalid="true"],
+.cf-textarea[aria-invalid="true"] {
+  border-color: var(--cf-danger);
+}
+
+/* Responsive Data Table with @container query card stacking */
+.cf-table-wrapper {
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: min(650px, 78dvh);
+  container-type: inline-size;
+  border: 1px solid var(--cf-border);
+  border-radius: 0.75rem;
+  background-color: var(--cf-surface);
+}
+
+.cf-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: start;
+  font-size: 0.9375rem;
+}
+
+.cf-table caption {
+  padding: 0.875rem 1rem;
+  font-weight: 600;
+  text-align: start;
+  border-block-end: 1px solid var(--cf-border);
+  background-color: var(--cf-surface-muted);
+}
+
+.cf-table thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background-color: var(--cf-surface-muted);
+  color: var(--cf-text);
+  font-weight: 600;
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--cf-border);
+  white-space: nowrap;
+}
+
+.cf-table tbody th,
+.cf-table tbody td {
+  padding: 0.75rem 1rem;
+  border-block-end: 1px solid var(--cf-border);
+  vertical-align: top;
+}
+
+.cf-table tbody th {
+  font-weight: 600;
+  background-color: var(--cf-surface);
+}
+
+@container (width < 640px) {
+  .cf-table[data-responsive="stack"],
+  .cf-table[data-responsive="stack"] thead,
+  .cf-table[data-responsive="stack"] tbody,
+  .cf-table[data-responsive="stack"] tr,
+  .cf-table[data-responsive="stack"] th,
+  .cf-table[data-responsive="stack"] td {
+    display: block;
+  }
+
+  .cf-table[data-responsive="stack"] thead {
+    display: none;
+  }
+
+  .cf-table[data-responsive="stack"] tbody tr {
+    margin: 0.75rem;
+    border: 1px solid var(--cf-border);
+    border-radius: 0.75rem;
+    overflow: hidden;
+    background-color: var(--cf-surface);
+  }
+
+  .cf-table[data-responsive="stack"] tbody th {
+    background-color: var(--cf-surface-muted);
+  }
+
+  .cf-table[data-responsive="stack"] tbody td::before {
+    content: attr(data-label) ": ";
+    font-weight: 600;
+    color: var(--cf-text-muted);
+    display: inline-block;
+    margin-inline-end: 0.35rem;
+  }
+}
+
+.cf-card {
+  background-color: var(--cf-surface);
+  border: 1px solid var(--cf-border);
+  border-radius: 0.875rem;
+}
+
+.cf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  padding: 0.5rem 1rem;
+  border-radius: 0.625rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.cf-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cf-btn-primary {
+  background-color: var(--cf-brand);
+  color: var(--cf-brand-contrast);
+}
+
+.cf-btn-secondary {
+  background-color: var(--cf-surface-muted);
+  color: var(--cf-text);
+  border-color: var(--cf-border);
+}
+
+.cf-btn-danger {
+  background-color: var(--cf-danger);
+  color: #ffffff;
+}
