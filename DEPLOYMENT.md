@@ -2,6 +2,12 @@
 
 CampusFix builds as a Vite static site. Configure the Supabase backend before deploying if the site should use shared, server-backed accounts and data; otherwise it runs as a browser-local demo.
 
+## Deploy to GitHub Pages
+
+The repository includes a GitHub Actions workflow that builds the Vite app and deploys `dist/` to GitHub Pages. The workflow builds with the `/campusfix-vsm/` project-site base path. In the repository settings, set **Pages → Build and deployment → Source** to **GitHub Actions**; publishing the repository root directly serves unbuilt TypeScript and results in a blank page. The source branch must contain the `.github/workflows/pages-deploy.yml` workflow.
+
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as GitHub Actions repository variables if Pages should connect to Supabase. They are public browser configuration; never add a service-role key. The Pages workflow passes these variables to Vite at build time. Re-run the workflow after changing them.
+
 ## Validate and Build
 
 ```bash
