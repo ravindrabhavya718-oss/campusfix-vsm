@@ -97,8 +97,11 @@ export function slaHoursForPriority(priority: TicketPriority): number {
 }
 
 export function generateId(prefix: string): string {
-  const num = Math.floor(1000 + Math.random() * 9000);
-  return `${prefix}-${num}`;
+  const suffix =
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2, 14)}`;
+  return `${prefix}-${suffix}`;
 }
 
 function escapeCsvCell(value: string): string {

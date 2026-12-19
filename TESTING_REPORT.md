@@ -1,8 +1,8 @@
 # Testing Report — KIET CampusFix
 
-## Automated Checks
+## Automated Application Checks
 
-Run all checks together with:
+Run all application checks together with:
 
 ```bash
 npm run check:all
@@ -10,17 +10,23 @@ npm run check:all
 
 | Check | Tool | Coverage |
 | --- | --- | --- |
-| Type checking | TypeScript (`tsc -b --noEmit`) | Strict mode, `noUncheckedIndexedAccess`, unused locals/params |
-| Linting | ESLint (`recommendedTypeChecked`) | React Hooks rules, React Refresh, async promise safety |
-| Unit tests | Vitest (`src/test/*.test.ts`) | SLA calculations, priority windows, Lost & Found match scorer, CSV escaping |
-| Production build | Vite (`vite build`) | Bundles TSX, Tailwind CSS, and all 5 hashed `src/assets/backgrounds/*.png` assets |
+| Type checking | TypeScript (`tsc -b --noEmit`) | Strict application and Supabase client types |
+| Linting | ESLint | React Hooks rules and project lint configuration |
+| Unit tests | Vitest (`src/test/*.test.ts`) | SLA calculations, Lost & Found matching, CSV escaping, and Supabase profile adapters |
+| Production build | Vite | Bundles the application and all five background assets |
+
+## Database Migration Tests
+
+[`supabase/tests/database.test.sql`](supabase/tests/database.test.sql) contains pgTAP checks for the KIET schema, enums, RLS coverage, client write restrictions, a comment-visibility policy, and both Storage buckets.
+
+To run them locally, start the Supabase stack and run `supabase test db`. This requires Docker and the Supabase CLI. The migration and SQL tests have **not** been applied to or executed against a hosted Supabase project as part of this source-only change.
 
 ## Manual UX Checklist
 
-- Dark Glass default & Light Glass toggle with zero flash on reload
-- Split-screen login across Student, Faculty, and Guest roles
+- Dark Glass default and Light Glass toggle
+- Demo role switching, Supabase Student sign-in/sign-up, and anonymous Guest sign-in
 - `Cmd+K` / `Ctrl+K` command palette keyboard navigation
-- Student issue submission with photo preview & anonymous toggle
-- Faculty analytics charts, triage table/board switching, internal notes, bulk CSV export
-- Lost & Found tabs, smart matches, claim verification, and approval workflow
-- Responsive mobile drawer and stacked triage table cards below 700px container width
+- Student issue submission with photo preview and anonymous toggle
+- Faculty analytics, ticket triage, internal notes, and bulk CSV export
+- Lost & Found browsing, matching, claim verification, and approval workflow
+- Responsive mobile navigation and triage views

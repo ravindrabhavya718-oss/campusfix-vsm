@@ -36,6 +36,7 @@ export function SubmitTicketPage() {
   const [anonymous, setAnonymous] = useState(false);
   const [photoDataUrl, setPhotoDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     if (focusedEntityId && TICKET_CATEGORIES.includes(focusedEntityId as TicketCategory)) {
@@ -54,7 +55,7 @@ export function SubmitTicketPage() {
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     if (title.trim().length < 5) {
@@ -66,18 +67,24 @@ export function SubmitTicketPage() {
       return;
     }
 
-    const ticket = createTicket({
-      title,
-      description,
-      category,
-      building,
-      room,
-      priority,
-      anonymous,
-      photoDataUrl,
-    });
-
-    navigate(role === 'faculty' ? 'ticket-triage' : 'my-tickets', ticket.id);
+    setSubmitting(true);
+    try {
+      const ticket = await createTicket({
+        title,
+        description,
+        category,
+        building,
+        room,
+        priority,
+        anonymous,
+        photoDataUrl,
+      });
+      if (ticket) {
+        navigate(role === 'faculty' ? 'ticket-triage' : 'my-tickets', ticket.id);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -272,10 +279,11 @@ export function SubmitTicketPage() {
               </button>
               <button
                 type="submit"
+                disabled={submitting}
                 className="btn-glow-primary inline-flex items-center gap-2 rounded-xl px-6 py-2.5 text-sm font-semibold"
               >
                 <FilePlus2 className="h-4 w-4" />
-                Submit Ticket
+                {submitting ? 'Saving ticket…' : 'Submit Ticket'}
               </button>
             </div>
           </form>

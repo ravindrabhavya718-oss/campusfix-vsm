@@ -1,4 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
+import type { Session } from '@supabase/supabase-js';
 import { DEMO_USERS, SEED_LOST_FOUND, SEED_NOTIFICATIONS, SEED_TICKETS } from '../data/seed';
 import type {
   AppRoute,
@@ -17,6 +18,21 @@ import type {
 } from '../types';
 import { generateId, slaHoursForPriority } from '../utils/format';
 import { readStorage, removeStorage, STORAGE_KEYS, writeStorage } from '../utils/storage';
+import {
+  addTicketCommentInBackend,
+  bulkUpdateTicketStatusInBackend,
+  clearNotificationsInBackend,
+  createLostFoundItemInBackend,
+  createTicketInBackend,
+  fetchProfile,
+  loadWorkspaceData,
+  markAllNotificationsReadInBackend,
+  markNotificationReadInBackend,
+  reviewLostFoundClaimInBackend,
+  submitLostFoundClaimInBackend,
+  updateTicketInBackend,
+} from '../lib/supabase-data';
+import { isSupabaseConfigured, supabase } from '../lib/supabase';
 
 interface PersistedState {
   role: UserRole;
@@ -54,25 +70,31 @@ interface AppContextValue {
   setIsNotificationsOpen: (open: boolean) => void;
   clearFocusedEntity: () => void;
   navigate: (route: AppRoute, entityId?: string) => void;
+  backendMode: boolean;
+  backendLoading: boolean;
   loginAs: (role: UserRole, targetRoute?: AppRoute) => void;
+  signIn: (email: string, password: string, expectedRole: Exclude<UserRole, 'guest'>) => Promise<void>;
+  signUp: (name: string, email: string, password: string) => Promise<boolean>;
+  signInAsGuest: (name: string) => Promise<void>;
+  requestPasswordReset: (email: string) => Promise<void>;
   switchRole: (role: UserRole) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
   toggleTheme: () => void;
   setTheme: (theme: ThemeMode) => void;
-  createTicket: (input: CreateTicketInput) => Ticket;
+  createTicket: (input: CreateTicketInput) => Promise<Ticket | null>;
   updateTicket: (
     ticketId: string,
     updates: Partial<Pick<Ticket, 'status' | 'priority' | 'assignedToId'>>,
     summary?: string,
-  ) => void;
-  bulkUpdateTicketStatus: (ticketIds: string[], status: TicketStatus) => void;
-  addTicketComment: (ticketId: string, message: string, isInternal?: boolean) => void;
-  createLostFoundItem: (input: CreateLostFoundInput) => LostFoundItem;
-  submitClaim: (itemId: string, answer: string, note: string) => void;
-  reviewClaim: (itemId: string, claimId: string, decision: Exclude<ClaimStatus, 'Pending'>) => void;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
-  clearNotifications: () => void;
+  ) => Promise<boolean>;
+  bulkUpdateTicketStatus: (ticketIds: string[], status: TicketStatus) => Promise<boolean>;
+  addTicketComment: (ticketId: string, message: string, isInternal?: boolean) => Promise<boolean>;
+  createLostFoundItem: (input: CreateLostFoundInput) => Promise<LostFoundItem | null>;
+  submitClaim: (itemId: string, answer: string, note: string) => Promise<boolean>;
+  reviewClaim: (itemId: string, claimId: string, decision: Exclude<ClaimStatus, 'Pending'>) => Promise<boolean>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
+  clearNotifications: () => Promise<void>;
   addToast: (title: string, description?: string, tone?: ToastMessage['tone']) => void;
   dismissToast: (id: string) => void;
   resetDemoData: () => void;
@@ -86,6 +108,14 @@ function defaultRouteForRole(role: UserRole): AppRoute {
   return 'student-dashboard';
 }
 
+function canAccessRoute(role: UserRole, route: AppRoute): boolean {
+  if (route === 'landing' || route === 'lost-found' || route === 'settings') return true;
+  if (role === 'faculty') {
+    return ['faculty-dashboard', 'ticket-triage', 'submit-ticket'].includes(route);
+  }
+  return role === 'student' && ['student-dashboard', 'submit-ticket', 'my-tickets'].includes(route);
+}
+
 function getInitialTheme(): ThemeMode {
   try {
     const stored = window.localStorage.getItem(STORAGE_KEYS.THEME);
@@ -97,17 +127,29 @@ function getInitialTheme(): ThemeMode {
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(() =>
-    readStorage<PersistedState>(STORAGE_KEYS.STATE, DEFAULT_PERSISTED),
+    isSupabaseConfigured
+      ? { ...DEFAULT_PERSISTED, tickets: [], lostFoundItems: [], notifications: [] }
+      : readStorage<PersistedState>(STORAGE_KEYS.STATE, DEFAULT_PERSISTED),
   );
+  const [authSession, setAuthSession] = useState<Session | null>(null);
+  const [authInitialized, setAuthInitialized] = useState(!isSupabaseConfigured);
+  const [backendUser, setBackendUser] = useState<UserProfile | null>(null);
+  const [backendLoading, setBackendLoading] = useState(isSupabaseConfigured);
   const [theme, setThemeState] = useState<ThemeMode>(getInitialTheme);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
   const [focusedEntityId, setFocusedEntityId] = useState<string | null>(null);
+  const role = isSupabaseConfigured ? backendUser?.role ?? 'student' : state.role;
+  const user = isSupabaseConfigured ? backendUser ?? DEMO_USERS.student : DEMO_USERS[state.role];
+  const isAuthenticated = isSupabaseConfigured ? authSession !== null : state.isAuthenticated;
+  const authUserId = authSession?.user.id;
 
   // Sync persisted state to localStorage
   useEffect(() => {
-    writeStorage(STORAGE_KEYS.STATE, state);
+    if (!isSupabaseConfigured) {
+      writeStorage(STORAGE_KEYS.STATE, state);
+    }
   }, [state]);
 
   // Sync theme to document root & meta color-scheme
@@ -166,15 +208,205 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [],
   );
 
-  const user = DEMO_USERS[state.role];
+  const refreshBackendData = useCallback(async (profile = backendUser) => {
+    if (!supabase || !profile) {
+      return;
+    }
+    const data = await loadWorkspaceData(profile);
+    setState((prev) => ({
+      ...prev,
+      ...data,
+      role: profile.role,
+      isAuthenticated: true,
+    }));
+  }, [backendUser]);
+
+  useEffect(() => {
+    if (!supabase) {
+      return;
+    }
+    let active = true;
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setAuthSession(session);
+      setAuthInitialized(true);
+    });
+
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) {
+        return;
+      }
+      if (error) {
+        addToast('Supabase session unavailable', error.message, 'error');
+      }
+      setAuthSession(data.session);
+      setAuthInitialized(true);
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [addToast]);
+
+  useEffect(() => {
+    if (!supabase || !authInitialized) {
+      return;
+    }
+    let active = true;
+
+    if (!authUserId) {
+      setBackendUser(null);
+      setState({
+        ...DEFAULT_PERSISTED,
+        tickets: [],
+        lostFoundItems: [],
+        notifications: [],
+      });
+      setBackendLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    setBackendLoading(true);
+    void (async () => {
+      try {
+        const profile = await fetchProfile(authUserId);
+        const data = await loadWorkspaceData(profile);
+        if (!active) {
+          return;
+        }
+        setBackendUser(profile);
+        setState({
+          ...DEFAULT_PERSISTED,
+          ...data,
+          role: profile.role,
+          isAuthenticated: true,
+          activeRoute: defaultRouteForRole(profile.role),
+        });
+      } catch (error) {
+        if (!active) {
+          return;
+        }
+        addToast(
+          'Could not load your CampusFix account',
+          error instanceof Error ? error.message : 'Unexpected Supabase error.',
+          'error',
+        );
+        await supabase.auth.signOut();
+      } finally {
+        if (active) {
+          setBackendLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, [addToast, authInitialized, authUserId]);
+
+  const signIn = useCallback(
+    async (email: string, password: string, expectedRole: Exclude<UserRole, 'guest'>) => {
+      if (!supabase) {
+        throw new Error('Supabase is not configured.');
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+      if (error) {
+        throw new Error(error.message);
+      }
+      const profile = await fetchProfile(data.user.id);
+      if (profile.role !== expectedRole) {
+        await supabase.auth.signOut();
+        throw new Error(`This account is registered as ${profile.role}, not ${expectedRole}.`);
+      }
+    },
+    [],
+  );
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      if (!supabase) {
+        throw new Error('Supabase is not configured.');
+      }
+      if (name.trim().length < 2) {
+        throw new Error('Enter your full name to create a student account.');
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { full_name: name.trim() } },
+      });
+      if (error) {
+        throw new Error(error.message);
+      }
+      if (!data.session) {
+        addToast(
+          'Check your email to verify your account',
+          'After verification, sign in with the same email and password.',
+          'success',
+        );
+        return false;
+      }
+      return true;
+    },
+    [addToast],
+  );
+
+  const signInAsGuest = useCallback(async (name: string) => {
+    if (!supabase) {
+      throw new Error('Supabase is not configured.');
+    }
+    const { error } = await supabase.auth.signInAnonymously({
+      options: { data: { full_name: name.trim() || 'Campus Visitor' } },
+    });
+    if (error) {
+      throw new Error(error.message);
+    }
+  }, []);
+
+  const requestPasswordReset = useCallback(async (email: string) => {
+    if (!supabase) {
+      addToast('Demo access has no password reset', 'Use the role switcher in demo mode.', 'info');
+      return;
+    }
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    if (error) {
+      throw new Error(error.message);
+    }
+    addToast('Password reset email sent', 'Check your inbox for the reset link.', 'success');
+  }, [addToast]);
+
+  const refreshAfterMutation = useCallback(async (label: string) => {
+    try {
+      await refreshBackendData(user);
+    } catch (error) {
+      addToast(
+        `${label} saved, but refresh failed`,
+        error instanceof Error ? error.message : 'Reload the page to fetch the latest data.',
+        'warning',
+      );
+    }
+  }, [addToast, refreshBackendData, user]);
 
   const navigate = useCallback((route: AppRoute, entityId?: string) => {
-    setState((prev) => ({ ...prev, activeRoute: route }));
+    const destination =
+      supabase && isAuthenticated && route === 'landing' ? defaultRouteForRole(role) : route;
+    if (!canAccessRoute(role, destination)) {
+      addToast('Route unavailable', 'Your account does not have access to that workspace.', 'warning');
+      return;
+    }
+    setState((prev) => ({ ...prev, activeRoute: destination }));
     setFocusedEntityId(entityId ?? null);
     setIsNotificationsOpen(false);
     setIsCommandOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
-  }, []);
+  }, [addToast, isAuthenticated, role]);
 
   const clearFocusedEntity = useCallback(() => {
     setFocusedEntityId(null);
@@ -182,6 +414,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const loginAs = useCallback(
     (role: UserRole, targetRoute?: AppRoute) => {
+      if (supabase) {
+        if (role === 'guest') {
+          void signInAsGuest('').catch((error: unknown) =>
+            addToast(
+              'Guest access unavailable',
+              error instanceof Error ? error.message : 'Unexpected Supabase error.',
+              'error',
+            ),
+          );
+        } else {
+          addToast('Sign in with your account', 'Role switching is only available in local demo mode.', 'warning');
+        }
+        return;
+      }
       const nextRoute = targetRoute ?? defaultRouteForRole(role);
       setState((prev) => ({
         ...prev,
@@ -197,11 +443,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         'success',
       );
     },
-    [addToast],
+    [addToast, signInAsGuest],
   );
 
   const switchRole = useCallback(
     (role: UserRole) => {
+      if (supabase) {
+        addToast('Account role is fixed', 'Use an account provisioned for the requested role.', 'warning');
+        return;
+      }
       const nextRoute = defaultRouteForRole(role);
       setState((prev) => ({
         ...prev,
@@ -218,7 +468,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [addToast],
   );
 
-  const logout = useCallback(() => {
+  const logout = useCallback(async () => {
+    if (supabase) {
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        addToast('Could not sign out', error.message, 'error');
+      }
+      return;
+    }
     setState((prev) => ({
       ...prev,
       isAuthenticated: false,
@@ -236,12 +493,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const createTicket = useCallback(
-    (input: CreateTicketInput): Ticket => {
+    async (input: CreateTicketInput): Promise<Ticket | null> => {
+      if (supabase) {
+        try {
+          const created = await createTicketInBackend(user, input);
+          await refreshAfterMutation(`Ticket ${created.id}`);
+          addToast(`Ticket ${created.id} submitted`, 'Your report is saved to CampusFix.', 'success');
+          return created;
+        } catch (error) {
+          addToast(
+            'Ticket could not be submitted',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return null;
+        }
+      }
+
       const createdAt = new Date().toISOString();
       const slaHours = slaHoursForPriority(input.priority);
       const slaDueAt = new Date(Date.now() + slaHours * 36e5).toISOString();
       const id = generateId('KT');
-      const reporter = DEMO_USERS[state.role];
+      const reporter = user;
 
       const newTicket: Ticket = {
         id,
@@ -297,17 +570,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       addToast(`Ticket ${id} submitted`, `SLA target: ${slaHours} hours (${input.priority}).`, 'success');
       return newTicket;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, state.role, user],
   );
 
   const updateTicket = useCallback(
-    (
+    async (
       ticketId: string,
       updates: Partial<Pick<Ticket, 'status' | 'priority' | 'assignedToId'>>,
       summary?: string,
-    ) => {
+    ): Promise<boolean> => {
+      if (supabase) {
+        try {
+          await updateTicketInBackend(ticketId, updates, summary);
+          await refreshAfterMutation(`Ticket ${ticketId}`);
+          addToast(`Updated ${ticketId}`, summary ?? 'Ticket metadata saved.', 'success');
+          return true;
+        } catch (error) {
+          addToast(
+            `Could not update ${ticketId}`,
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return false;
+        }
+      }
+
       const nowIso = new Date().toISOString();
-      const actor = DEMO_USERS[state.role].name;
+      const actor = user.name;
 
       setState((prev) => ({
         ...prev,
@@ -354,15 +643,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
 
       addToast(`Updated ${ticketId}`, summary ?? 'Ticket metadata saved.', 'success');
+      return true;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, user.name],
   );
 
   const bulkUpdateTicketStatus = useCallback(
-    (ticketIds: string[], status: TicketStatus) => {
+    async (ticketIds: string[], status: TicketStatus): Promise<boolean> => {
+      if (supabase) {
+        try {
+          await bulkUpdateTicketStatusInBackend(ticketIds, status);
+          await refreshAfterMutation('Ticket statuses');
+          addToast(`Updated ${ticketIds.length} tickets`, `All selected moved to ${status}.`, 'success');
+          return true;
+        } catch (error) {
+          addToast(
+            'Could not update selected tickets',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return false;
+        }
+      }
+
       const idSet = new Set(ticketIds);
       const nowIso = new Date().toISOString();
-      const actor = DEMO_USERS[state.role].name;
+      const actor = user.name;
 
       setState((prev) => ({
         ...prev,
@@ -389,16 +695,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
 
       addToast(`Updated ${ticketIds.length} tickets`, `All selected moved to ${status}.`, 'success');
+      return true;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, user.name],
   );
 
   const addTicketComment = useCallback(
-    (ticketId: string, message: string, isInternal = false) => {
+    async (ticketId: string, message: string, isInternal = false): Promise<boolean> => {
       const trimmed = message.trim();
-      if (!trimmed) return;
+      if (!trimmed) return false;
+      if (supabase) {
+        try {
+          await addTicketCommentInBackend(ticketId, trimmed, isInternal);
+          await refreshAfterMutation(`Comment on ${ticketId}`);
+          addToast(
+            isInternal ? 'Internal note added' : 'Reply posted',
+            isInternal ? 'Visible only to Faculty & Admin staff.' : `Added to ${ticketId} thread.`,
+            'success',
+          );
+          return true;
+        } catch (error) {
+          addToast(
+            'Comment could not be saved',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return false;
+        }
+      }
+
       const nowIso = new Date().toISOString();
-      const author = DEMO_USERS[state.role];
+      const author = user;
 
       const comment = {
         id: `cmt-${Date.now()}`,
@@ -427,14 +754,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         isInternal ? 'Visible only to Faculty & Admin staff.' : `Added to ${ticketId} thread.`,
         'info',
       );
+      return true;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, user],
   );
 
   const createLostFoundItem = useCallback(
-    (input: CreateLostFoundInput): LostFoundItem => {
+    async (input: CreateLostFoundInput): Promise<LostFoundItem | null> => {
+      if (supabase) {
+        try {
+          const created = await createLostFoundItemInBackend(user, input);
+          await refreshAfterMutation('Lost & Found item');
+          addToast('Posted to Lost & Found', `${created.title} is now searchable by the campus.`, 'success');
+          return created;
+        } catch (error) {
+          addToast(
+            'Lost & Found item could not be posted',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return null;
+        }
+      }
+
       const nowIso = new Date().toISOString();
-      const author = DEMO_USERS[state.role];
+      const author = user;
       const id = generateId('LF');
 
       const newItem: LostFoundItem = {
@@ -475,12 +819,28 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       return newItem;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, user],
   );
 
   const submitClaim = useCallback(
-    (itemId: string, answer: string, note: string) => {
-      const claimant = DEMO_USERS[state.role];
+    async (itemId: string, answer: string, note: string): Promise<boolean> => {
+      if (supabase) {
+        try {
+          await submitLostFoundClaimInBackend(itemId, answer, note);
+          await refreshAfterMutation('Lost & Found claim');
+          addToast('Claim submitted for review', 'The item owner will review your verification answer.', 'success');
+          return true;
+        } catch (error) {
+          addToast(
+            'Claim could not be submitted',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return false;
+        }
+      }
+
+      const claimant = user;
       const nowIso = new Date().toISOString();
       const claimId = generateId('CLM');
 
@@ -522,12 +882,33 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }));
 
       addToast('Claim submitted for review', 'Owner or Faculty Admin will verify your answer.', 'success');
+      return true;
     },
-    [addToast, state.role],
+    [addToast, refreshAfterMutation, user],
   );
 
   const reviewClaim = useCallback(
-    (itemId: string, claimId: string, decision: Exclude<ClaimStatus, 'Pending'>) => {
+    async (itemId: string, claimId: string, decision: Exclude<ClaimStatus, 'Pending'>): Promise<boolean> => {
+      if (supabase) {
+        try {
+          await reviewLostFoundClaimInBackend(claimId, decision);
+          await refreshAfterMutation(`Claim for ${itemId}`);
+          addToast(
+            decision === 'Approved' ? 'Claim approved & item marked returned' : 'Claim declined',
+            `Updated verification status on ${itemId}.`,
+            decision === 'Approved' ? 'success' : 'warning',
+          );
+          return true;
+        } catch (error) {
+          addToast(
+            'Claim review could not be saved',
+            error instanceof Error ? error.message : 'Unexpected Supabase error.',
+            'error',
+          );
+          return false;
+        }
+      }
+
       const nowIso = new Date().toISOString();
       setState((prev) => ({
         ...prev,
@@ -554,32 +935,77 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         `Updated verification status on ${itemId}.`,
         decision === 'Approved' ? 'success' : 'warning',
       );
+      return true;
     },
-    [addToast],
+    [addToast, refreshAfterMutation],
   );
 
-  const markNotificationRead = useCallback((id: string) => {
+  const markNotificationRead = useCallback(async (id: string) => {
+    if (supabase) {
+      try {
+        await markNotificationReadInBackend(id);
+        await refreshAfterMutation('Notifications');
+      } catch (error) {
+        addToast(
+          'Notification could not be updated',
+          error instanceof Error ? error.message : 'Unexpected Supabase error.',
+          'error',
+        );
+      }
+      return;
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((item) =>
         item.id === id ? { ...item, read: true } : item,
       ),
     }));
-  }, []);
+  }, [addToast, refreshAfterMutation]);
 
-  const markAllNotificationsRead = useCallback(() => {
+  const markAllNotificationsRead = useCallback(async () => {
+    if (supabase) {
+      try {
+        await markAllNotificationsReadInBackend(user.id);
+        await refreshAfterMutation('Notifications');
+        addToast('All caught up', 'All notifications marked as read.', 'info');
+      } catch (error) {
+        addToast(
+          'Notifications could not be updated',
+          error instanceof Error ? error.message : 'Unexpected Supabase error.',
+          'error',
+        );
+      }
+      return;
+    }
     setState((prev) => ({
       ...prev,
       notifications: prev.notifications.map((item) => ({ ...item, read: true })),
     }));
     addToast('All caught up', 'All notifications marked as read.', 'info');
-  }, [addToast]);
+  }, [addToast, refreshAfterMutation, user.id]);
 
-  const clearNotifications = useCallback(() => {
+  const clearNotifications = useCallback(async () => {
+    if (supabase) {
+      try {
+        await clearNotificationsInBackend(user.id);
+        await refreshAfterMutation('Notifications');
+      } catch (error) {
+        addToast(
+          'Notifications could not be cleared',
+          error instanceof Error ? error.message : 'Unexpected Supabase error.',
+          'error',
+        );
+      }
+      return;
+    }
     setState((prev) => ({ ...prev, notifications: [] }));
-  }, []);
+  }, [addToast, refreshAfterMutation, user.id]);
 
   const resetDemoData = useCallback(() => {
+    if (supabase) {
+      addToast('Demo reset is disabled', 'Supabase data is shared and is not reset from this screen.', 'warning');
+      return;
+    }
     removeStorage(STORAGE_KEYS.STATE);
     setState({
       ...DEFAULT_PERSISTED,
@@ -598,8 +1024,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<AppContextValue>(
     () => ({
       user,
-      role: state.role,
-      isAuthenticated: state.isAuthenticated,
+      role,
+      isAuthenticated,
+      backendMode: isSupabaseConfigured,
+      backendLoading,
       theme,
       activeRoute: state.activeRoute,
       tickets: state.tickets,
@@ -615,6 +1043,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       clearFocusedEntity,
       navigate,
       loginAs,
+      signIn,
+      signUp,
+      signInAsGuest,
+      requestPasswordReset,
       switchRole,
       logout,
       toggleTheme,
@@ -636,6 +1068,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [
       addTicketComment,
       addToast,
+      backendLoading,
       bulkUpdateTicketStatus,
       clearFocusedEntity,
       clearNotifications,
@@ -643,6 +1076,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       createTicket,
       dismissToast,
       focusedEntityId,
+      isAuthenticated,
       isCommandOpen,
       isNotificationsOpen,
       loginAs,
@@ -650,9 +1084,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       markAllNotificationsRead,
       markNotificationRead,
       navigate,
+      requestPasswordReset,
       resetDemoData,
       reviewClaim,
+      role,
       state,
+      signIn,
+      signInAsGuest,
+      signUp,
       submitClaim,
       switchRole,
       theme,

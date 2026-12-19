@@ -38,6 +38,7 @@ export function CommandPalette() {
     tickets,
     lostFoundItems,
     role,
+    backendMode,
     resetDemoData,
   } = useApp();
   const [query, setQuery] = useState('');
@@ -162,6 +163,22 @@ export function CommandPalette() {
       },
     ];
 
+    const visibleBase = base.filter((action) => {
+      if (backendMode && (action.id.startsWith('role-') || action.id === 'act-reset')) {
+        return false;
+      }
+      if (role === 'guest' && ['nav-student', 'nav-submit', 'nav-my-tickets', 'nav-faculty', 'nav-triage'].includes(action.id)) {
+        return false;
+      }
+      if (role === 'student' && ['nav-faculty', 'nav-triage'].includes(action.id)) {
+        return false;
+      }
+      if (role === 'faculty' && ['nav-student', 'nav-my-tickets'].includes(action.id)) {
+        return false;
+      }
+      return true;
+    });
+
     const ticketActions: PaletteAction[] = tickets.slice(0, 8).map((t) => ({
       id: `tkt-${t.id}`,
       group: 'Tickets',
@@ -180,9 +197,10 @@ export function CommandPalette() {
       onSelect: () => navigate('lost-found', item.id),
     }));
 
-    return [...base, ...ticketActions, ...lfActions];
+    return [...visibleBase, ...ticketActions, ...lfActions];
   }, [
     lostFoundItems,
+    backendMode,
     navigate,
     resetDemoData,
     role,

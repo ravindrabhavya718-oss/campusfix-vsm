@@ -1,14 +1,13 @@
 # Implementation Status — KIET CampusFix
 
-Everything specified in the **KIET CampusFix** master build prompt is implemented and verified.
-
 | Area | Status | Notes |
 | --- | --- | --- |
-| Glassmorphic Design System & Motion | Complete | Dark glass default, light glass toggle, Framer Motion transitions, `prefers-reduced-motion` |
-| Background Asset Pipeline (`src/assets/`) | Complete | 5 generated 16:9 PNGs, static ES exports in `src/assets/index.ts`, swap guide in `src/assets/README.md`, `<GlassBackground />` fallback |
-| Split-Screen Glass Login & Role Switcher | Complete | Student, Faculty/Admin, and passwordless Guest Lost & Found pass |
-| Persistent Shell & `Cmd+K` Command Palette | Complete | Translucent sidebar, mobile drawer, glowing active route pill, notification drawer, toasts |
-| Student Module | Complete | KPI dashboard, timeline, quick-report FAB, submission form with photo preview & anonymous mode, My Tickets with progress stepper & comments |
-| Faculty & Admin Module | Complete | KPIs, SLA alerts, 3 Recharts charts, responsive table & Kanban board, staff routing, priority override, internal notes, bulk actions, CSV export |
-| Lost & Found Module | Complete | Public gallery, Lost/Found/All tabs, category filters, live search, Report modal, smart match scoring, claim verification & approval workflow |
-| KIET College Rebrand | Complete | 100% converted to **KIET CampusFix** (Kakinada Institute of Engineering & Technology, Korangi, AP) |
+| Glassmorphic Design System & Motion | Complete | Dark glass default, light toggle, Framer Motion, reduced-motion support |
+| Background Asset Pipeline | Complete | Five static PNG backgrounds and CSS mesh fallbacks |
+| Student, Faculty, Guest workflows | Complete | Ticket reporting/triage, analytics, Lost & Found, claims |
+| Local Demo Mode | Complete | Seeded data persists in browser `localStorage` when Supabase is unconfigured |
+| Supabase Auth & Data Layer | Implemented in source | Email/password students, provisioned faculty, anonymous guest Auth; Postgres, RLS, and Storage migrations are versioned |
+| Hosted Database Setup | Not applied by this change | The migration was pushed to GitHub source only; configure a Supabase project and apply it following `SUPABASE_SETUP.md` |
+| KIET College Rebrand | Complete | KIET CampusFix for KIET College, Korangi |
+
+Supabase mode starts with empty project data; local demo seed records are not automatically inserted into a hosted database.

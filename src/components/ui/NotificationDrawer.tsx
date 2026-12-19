@@ -73,7 +73,7 @@ export function NotificationDrawer() {
               <button
                 type="button"
                 onClick={() => {
-                  markNotificationRead(item.id);
+                  void markNotificationRead(item.id);
                   navigate(item.targetRoute, item.targetId);
                 }}
                 className={`flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left transition ${

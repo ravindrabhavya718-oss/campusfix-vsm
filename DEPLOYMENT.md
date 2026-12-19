@@ -1,31 +1,37 @@
 # Deployment Guide — KIET CampusFix
 
-**KIET CampusFix** is a static Single Page Application built with Vite. No backend server or database provisioning is required.
+CampusFix builds as a Vite static site. Configure the Supabase backend before deploying if the site should use shared, server-backed accounts and data; otherwise it runs as a browser-local demo.
 
-## Local Production Build
+## Validate and Build
 
 ```bash
-npm install
-npm run check:all   # typecheck + lint + test + production build
+npm ci
+npm run check:all
+npm run build
 ```
 
-The production output is written to `dist/`, including all hashed background PNGs from `src/assets/backgrounds/`.
+The production output is written to `dist/`.
+
+## Configure Supabase
+
+Follow [Supabase Setup](SUPABASE_SETUP.md) to review and apply the database migration. The `supabase/` source files are versioned, but pushing this repository does **not** apply the migration to a hosted database.
+
+Set these build-time environment variables in the hosting provider:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_ANON_KEY` (public anon/publishable key only)
+
+Do not add a service-role key to the frontend or hosting variables prefixed with `VITE_`. Configure Supabase Auth site/redirect URLs for the deployed site. The configured Supabase project must have the migration applied before backend mode is enabled.
 
 ## Deploy to Vercel
 
-1. Import the GitHub repository into Vercel.
-2. Vercel auto-detects Vite and reads [`vercel.json`](./vercel.json) (SPA rewrite + security headers).
-3. Build command: `npm run build` · Output directory: `dist`.
+1. Import the GitHub repository.
+2. Build command: `npm run build`.
+3. Output directory: `dist`.
+4. Add the public Supabase URL and anon/publishable key if using Supabase mode.
 
 ## Deploy to Netlify
 
-1. Connect the GitHub repository in Netlify.
-2. Netlify reads [`netlify.toml`](./netlify.toml) automatically (`npm run build` → `dist`, SPA redirects + security headers).
+Connect the repository; `netlify.toml` configures the Vite build, `dist` output, SPA redirects, and headers. Add the same public Supabase variables when using backend mode.
 
-## Optional Environment Variables
-
-See [`.env.example`](./.env.example). No secret keys are required; all client-side state persists in `localStorage`.
-
-## Optimizing Background Images Before Deploy
-
-All 5 backgrounds in `src/assets/backgrounds/` are 16:9 PNGs. See [`src/assets/README.md`](./src/assets/README.md) for instructions on compressing them below ~500 KB or swapping them by filename without editing code.
+Without both Supabase variables, the app uses seeded local demo state. See [Environment Setup](ENVIRONMENT_SETUP.md).

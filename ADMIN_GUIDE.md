@@ -1,29 +1,29 @@
 # Administrator & Faculty Guide — KIET CampusFix
 
-This guide covers the **Faculty / Admin** workspace in **KIET CampusFix** for **KIET College (Kakinada Institute of Engineering & Technology), Korangi**.
+This guide covers the **Faculty / Admin** workspace for **KIET College (Kakinada Institute of Engineering & Technology), Korangi**.
 
 ## Signing In
 
-Select **Faculty** on the login page (`priya.nair@kietgroup.com`) or switch roles from the sidebar role-switcher pill.
+- **Local demo:** Select the Faculty persona or use the role switcher. These seeded identities are for demonstration only.
+- **Supabase:** Sign in with an existing email/password account that a trusted administrator has promoted to `faculty`. Self-registration always creates a Student account. Follow [Supabase Setup](SUPABASE_SETUP.md) to configure the backend and assign the initial faculty role.
+
+The app does not grant faculty access based on a client-side role switch or user metadata.
 
 ## Executive Analytics Dashboard
 
-- Review live KPI cards: **Active Queue**, **Avg Resolution**, **SLA Compliance %**, and **Overdue SLA**.
-- Monitor the **Active SLA Breach & Risk Alerts** strip to jump directly into overdue or at-risk tickets.
-- Inspect three interactive **Recharts** visualizations:
-  1. **Avg Resolution Time (Hours)** — 7-day trend area chart
-  2. **Tickets by Category** — bar chart across maintenance teams
-  3. **Building Hotspots** — horizontal density chart by campus block
-- Click **Export CSV** to download a spreadsheet-safe report of all tickets.
+- Review KPI cards for **Active Queue**, **Avg Resolution**, **SLA Compliance %**, and **Overdue SLA**.
+- Use the **Active SLA Breach & Risk Alerts** strip to open overdue or at-risk tickets.
+- Inspect the Recharts visualizations for resolution time, ticket category, and building hotspots.
+- Use **Export CSV** to download a spreadsheet-safe report.
 
 ## Ticket Triage & Management Console
 
-- Toggle between **Table View** (sticky headers + responsive stacked cards on narrow screens) and **Kanban Board View** (`Open`, `In Progress`, `Resolved`, `Closed`).
+- Toggle between **Table View** and **Kanban Board View** (`Open`, `In Progress`, `Resolved`, `Closed`).
 - Filter by search query, status, or priority.
-- Update status, override priority (automatically recalculates SLA due time), or assign maintenance staff inline.
-- Select multiple rows to run **Bulk Status Updates** or export only selected tickets to CSV.
-- Click **Manage** on any ticket to open the Triage Drawer with a dedicated **Internal Notes** tab visible only to faculty/admin staff.
+- Update status, priority, or staff assignment. Changes are recorded in the ticket timeline.
+- Select multiple rows for **Bulk Status Updates** or export only selected tickets.
+- Use the Triage Drawer to add faculty-only **Internal Notes**.
 
 ## Lost & Found Claim Approval
 
-Open any item in **Lost & Found** to review pending verification answers and **Approve** (marks item returned) or **Reject** claims.
+The item owner or faculty can review pending verification claims. Approving a claim marks the item returned and rejects other pending claims; rejecting a claim leaves the item available.

@@ -14,7 +14,15 @@ import { SubmitTicketPage } from './pages/SubmitTicketPage';
 import { TicketTriagePage } from './pages/TicketTriagePage';
 
 function WorkspaceRouter() {
-  const { activeRoute, isAuthenticated } = useApp();
+  const { activeRoute, backendLoading, isAuthenticated } = useApp();
+
+  if (backendLoading) {
+    return (
+      <div className="flex min-h-dvh items-center justify-center bg-[#070918] px-4 text-sm text-slate-300">
+        Connecting to KIET CampusFix…
+      </div>
+    );
+  }
 
   if (!isAuthenticated || activeRoute === 'landing') {
     return (

@@ -65,10 +65,12 @@ export function LostFoundPage() {
   const [dateOccurred, setDateOccurred] = useState(() => new Date().toISOString().slice(0, 10));
   const [description, setDescription] = useState('');
   const [contactPreference, setContactPreference] = useState<ContactPreference>('Campus Email');
-  const [contactValue, setContactValue] = useState(user.email);
+  const [contactValue, setContactValue] = useState(user.email || 'Campus Security Desk');
   const [verificationQuestion, setVerificationQuestion] = useState('');
   const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [tagsInput, setTagsInput] = useState('');
+  const [submittingReport, setSubmittingReport] = useState(false);
+  const [submittingClaim, setSubmittingClaim] = useState(false);
 
   useEffect(() => {
     if (focusedEntityId && lostFoundItems.some((item) => item.id === focusedEntityId)) {
@@ -105,27 +107,29 @@ export function LostFoundPage() {
   const canApproveClaims =
     selectedItem !== null && (role === 'faculty' || selectedItem.postedById === user.id);
 
-  const handleReportSubmit = (e: React.FormEvent) => {
+  const handleReportSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !verificationQuestion.trim()) return;
     const tags = tagsInput
       .split(',')
       .map((t) => t.trim().toLowerCase())
       .filter(Boolean);
-    const created = createLostFoundItem({
-      kind,
-      title,
-      description,
-      category,
-      building,
-      spot: spot.trim() || 'Main Lobby',
-      dateOccurred,
-      contactPreference,
-      contactValue: contactValue.trim() || user.email,
-      verificationQuestion,
-      imageDataUrl,
-      tags,
-    });
+    setSubmittingReport(true);
+    const created = await createLostFoundItem({
+        kind,
+        title,
+        description,
+        category,
+        building,
+        spot: spot.trim() || 'Main Lobby',
+        dateOccurred,
+        contactPreference,
+        contactValue: contactValue.trim(),
+        verificationQuestion,
+        imageDataUrl,
+        tags,
+      }).finally(() => setSubmittingReport(false));
+    if (!created) return;
     setReportOpen(false);
     setTitle('');
     setSpot('');
@@ -136,12 +140,18 @@ export function LostFoundPage() {
     setSelectedItemId(created.id);
   };
 
-  const handleClaimSubmit = (e: React.FormEvent) => {
+  const handleClaimSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedItem || !claimAnswer.trim()) return;
-    submitClaim(selectedItem.id, claimAnswer, claimNote);
-    setClaimAnswer('');
-    setClaimNote('');
+    setSubmittingClaim(true);
+    try {
+      if (await submitClaim(selectedItem.id, claimAnswer, claimNote)) {
+        setClaimAnswer('');
+        setClaimNote('');
+      }
+    } finally {
+      setSubmittingClaim(false);
+    }
   };
 
   return (
@@ -460,9 +470,10 @@ export function LostFoundPage() {
                   />
                   <button
                     type="submit"
-                    className="btn-glow-primary w-full rounded-xl px-4 py-2 text-xs font-semibold"
+                    disabled={submittingClaim}
+                    className="btn-glow-primary w-full rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-60"
                   >
-                    Submit Verification Claim
+                    {submittingClaim ? 'Submitting…' : 'Submit Verification Claim'}
                   </button>
                 </form>
               )}
@@ -660,6 +671,7 @@ export function LostFoundPage() {
               </span>
               <input
                 type="text"
+                required
                 value={contactValue}
                 onChange={(e) => setContactValue(e.target.value)}
                 className="glass-input w-full rounded-xl px-3.5 py-2.5 text-sm"
@@ -710,9 +722,10 @@ export function LostFoundPage() {
             </button>
             <button
               type="submit"
-              className="btn-glow-primary rounded-xl px-5 py-2 text-xs font-semibold"
+              disabled={submittingReport}
+              className="btn-glow-primary rounded-xl px-5 py-2 text-xs font-semibold disabled:opacity-60"
             >
-              Publish to Gallery
+              {submittingReport ? 'Publishing…' : 'Publish to Gallery'}
             </button>
           </div>
         </form>

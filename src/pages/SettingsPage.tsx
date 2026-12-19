@@ -5,7 +5,7 @@ import { useApp } from '../context/AppContext';
 import type { UserRole } from '../types';
 
 export function SettingsPage() {
-  const { theme, setTheme, role, switchRole, user, resetDemoData } = useApp();
+  const { theme, setTheme, role, switchRole, user, resetDemoData, backendMode } = useApp();
 
   const roles: { id: UserRole; label: string; desc: string }[] = [
     { id: 'student', label: 'Student', desc: 'Report campus issues, track tickets, Lost & Found' },
@@ -22,7 +22,9 @@ export function SettingsPage() {
           Preferences & Workspace
         </h1>
         <p className="mt-1 text-sm text-[var(--text-secondary)]">
-          Customize your glass surface theme, demo persona, and local browser state.
+          {backendMode
+            ? 'Customize your glass theme and review your authenticated workspace role.'
+            : 'Customize your glass surface theme, demo persona, and local browser state.'}
         </p>
       </div>
 
@@ -78,13 +80,20 @@ export function SettingsPage() {
         <GlassCard className="p-6">
           <div className="flex items-center gap-2 text-sm font-bold text-[var(--text-primary)]">
             <UserCircle2 className="h-4 w-4 text-violet-400" />
-            Active Role Switcher
+            {backendMode ? 'Authenticated Profile' : 'Active Role Switcher'}
           </div>
           <p className="mt-1 text-xs text-[var(--text-muted)]">
             Signed in as <strong>{user.name}</strong> ({user.email}).
           </p>
           <div className="mt-4 space-y-2.5">
-            {roles.map((r) => (
+            {backendMode ? (
+              <div className="rounded-xl border border-cyan-400/35 bg-cyan-500/10 p-3">
+                <p className="text-xs font-bold capitalize text-[var(--text-primary)]">{role} role</p>
+                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                  Roles are assigned by a CampusFix administrator and cannot be changed here.
+                </p>
+              </div>
+            ) : roles.map((r) => (
               <button
                 key={r.id}
                 type="button"
@@ -106,7 +115,7 @@ export function SettingsPage() {
         </GlassCard>
 
         {/* Storage & Demo Reset */}
-        <GlassCard className="p-6 md:col-span-2">
+        {!backendMode && <GlassCard className="p-6 md:col-span-2">
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
             <div>
               <h2 className="text-sm font-bold text-[var(--text-primary)]">
@@ -125,7 +134,7 @@ export function SettingsPage() {
               Restore Seed Data
             </button>
           </div>
-        </GlassCard>
+        </GlassCard>}
       </div>
     </div>
   );

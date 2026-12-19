@@ -1,18 +1,28 @@
-# Authentication & Role Switching — KIET CampusFix
+# Authentication & Roles — KIET CampusFix
 
-KIET CampusFix includes a sleek split-screen glassmorphic login page ([`src/pages/LandingPage.tsx`](./src/pages/LandingPage.tsx)) supporting instant client-side role-based access for **KIET College, Korangi**:
+The app supports two modes:
 
-| Role | Demo Persona | Email | Access Scope |
-| --- | --- | --- | --- |
-| **Student** | Aarav Menon | `aarav.menon@kietgroup.com` | Student Overview, Submit Issue, My Tickets, Lost & Found, Settings |
-| **Faculty / Admin** | Dr. Priya Nair | `priya.nair@kietgroup.com` | Analytics Dashboard, Ticket Triage Table/Board, Internal Notes, CSV Export, Lost & Found, Settings |
-| **Guest** | Campus Visitor | Passwordless pass | Public Lost & Found Gallery, Report Item, Claim Verification, Settings |
+- **Local demo mode:** Used when `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` are both absent. Seeded personas and local role switching remain available; state is stored in this browser.
+- **Supabase mode:** Used when both values are configured. Supabase Auth sessions determine the role; the client cannot switch or self-assign roles.
 
-## Features
+See [Supabase Setup](SUPABASE_SETUP.md) before enabling the backend.
 
-- Segmented role tabs with Framer Motion glowing `layoutId` pill and smooth form transitions.
-- Password visibility toggle, email/password validation, and *Remember session* control.
-- One-click **Instant Demo Switch** pills on the login screen and a persistent role-switcher inside the sidebar and `Cmd+K` / `Ctrl+K` command palette.
-- Session state persists locally in `localStorage` under `kiet-campusfix-state-v1`.
+## Supabase Roles
 
-> **Production Note:** This repository is configured for client-side demo persistence. When connecting to an institutional SSO or identity provider (e.g., Google Workspace / OIDC), replace `loginAs` inside `src/context/AppContext.tsx` with your auth provider's session token exchange.
+| Role | Sign-in | Access |
+| --- | --- | --- |
+| **Student** | Email/password; self-registration creates a Student profile | Own tickets, public comments, Lost & Found, settings |
+| **Faculty** | Email/password; an administrator must promote the account | Campus ticket triage, analytics, internal notes, claim reviews |
+| **Guest** | Anonymous Supabase Auth session | Lost & Found gallery, item posts, and claims; no ticket access |
+
+Newly registered email accounts receive the `student` role from a database trigger. Faculty roles must be assigned by a trusted administrator in the Supabase SQL Editor; `profiles.role` is not writable by client accounts. Do not promote accounts using client-side metadata.
+
+Email confirmation and anonymous sign-in must be enabled in the Supabase project. Guest sessions are anonymous Auth users, not a bypass of Row Level Security.
+
+## Local Demo Personas
+
+Without Supabase environment variables, the landing page offers the seeded Student, Faculty, and Guest personas and role switching through the sidebar and command palette. Those identities are for local demonstration only and are not Supabase accounts.
+
+## Password Recovery
+
+Supabase mode sends password-reset emails through Supabase Auth. Configure the production site URL and allowed redirect URLs in Supabase Auth settings. Local demo mode has no real password or recovery flow.

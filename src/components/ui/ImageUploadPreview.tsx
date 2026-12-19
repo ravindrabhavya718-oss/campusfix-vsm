@@ -12,7 +12,7 @@ export function ImageUploadPreview({
   value,
   onChange,
   label = 'Attach Photo (optional)',
-  helperText = 'PNG, JPG, or WebP up to 2 MB. Preview stays local in your browser.',
+  helperText = 'PNG, JPG, or WebP up to 2 MB. Saved to this browser or secure project storage.',
 }: ImageUploadPreviewProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -26,8 +26,12 @@ export function ImageUploadPreview({
       setError('Please select a valid image file (PNG, JPG, WebP).');
       return;
     }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Use a JPG, PNG, or WebP image.');
+      return;
+    }
     if (file.size > 2 * 1024 * 1024) {
-      setError('Image must be 2 MB or smaller so localStorage stays responsive.');
+      setError('Image must be 2 MB or smaller.');
       return;
     }
     const reader = new FileReader();

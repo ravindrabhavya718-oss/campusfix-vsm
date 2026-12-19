@@ -37,11 +37,12 @@ export function TicketDetailDrawer({
   const canTriage = triageMode || role === 'faculty';
   const assignedStaff = STAFF_MEMBERS.find((s) => s.id === ticket.assignedToId);
 
-  const handlePost = (e: React.FormEvent) => {
+  const handlePost = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!draft.trim()) return;
-    addTicketComment(ticket.id, draft, tab === 'internal');
-    setDraft('');
+    if (await addTicketComment(ticket.id, draft, tab === 'internal')) {
+      setDraft('');
+    }
   };
 
   return (
@@ -149,7 +150,7 @@ export function TicketDetailDrawer({
                 onChange={(e) => {
                   const id = e.target.value || null;
                   const staffName = STAFF_MEMBERS.find((s) => s.id === id)?.name ?? 'Unassigned';
-                  updateTicket(ticket.id, { assignedToId: id }, `Assigned to ${staffName}`);
+                  void updateTicket(ticket.id, { assignedToId: id }, `Assigned to ${staffName}`);
                 }}
                 className="glass-input w-full rounded-xl px-3 py-2 text-xs font-medium"
               >

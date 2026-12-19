@@ -38,6 +38,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     unreadCount,
     tickets,
     lostFoundItems,
+    backendMode,
     navigate,
     switchRole,
     logout,
@@ -158,8 +159,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </button>
 
-      {/* Role Switcher */}
-      <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-1.5">
+      {/* Local role simulation is unavailable for authenticated Supabase accounts. */}
+      {!backendMode && <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-1.5">
         <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
           Workspace Role
         </p>
@@ -193,6 +194,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           })}
         </div>
       </div>
+      }
 
       {/* Nav Links */}
       <nav aria-label="Main navigation" className="mt-5 flex-1 space-y-1.5">
@@ -257,7 +259,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <button
           type="button"
           onClick={() => {
-            logout();
+            void logout();
             setMobileMenuOpen(false);
           }}
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"

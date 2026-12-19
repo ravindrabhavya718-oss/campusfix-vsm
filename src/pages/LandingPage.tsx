@@ -72,12 +72,25 @@ const ROLE_META: Record<
 const ROLE_ORDER: UserRole[] = ['student', 'faculty', 'guest'];
 
 export function LandingPage() {
-  const { loginAs, tickets, lostFoundItems, theme, toggleTheme, setIsCommandOpen, addToast } =
-    useApp();
+  const {
+    loginAs,
+    signIn,
+    signUp,
+    signInAsGuest,
+    requestPasswordReset,
+    backendMode,
+    tickets,
+    lostFoundItems,
+    theme,
+    toggleTheme,
+    setIsCommandOpen,
+  } = useApp();
 
   const [selectedRole, setSelectedRole] = useState<UserRole>('student');
-  const [email, setEmail] = useState(DEMO_USERS.student.email);
-  const [password, setPassword] = useState(ROLE_META.student.defaultPass);
+  const [email, setEmail] = useState(backendMode ? '' : DEMO_USERS.student.email);
+  const [password, setPassword] = useState(backendMode ? '' : ROLE_META.student.defaultPass);
+  const [fullName, setFullName] = useState('');
+  const [isCreatingAccount, setIsCreatingAccount] = useState(false);
   const [guestName, setGuestName] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
@@ -91,35 +104,78 @@ export function LandingPage() {
   const lfActive = lostFoundItems.filter((i) => !i.resolved).length;
 
   const activeMeta = ROLE_META[selectedRole];
-  const activeUser = DEMO_USERS[selectedRole];
+  const activeUser = backendMode
+    ? selectedRole === 'guest'
+      ? DEMO_USERS.guest
+      : {
+          ...DEMO_USERS.student,
+          name: 'Secure KIET account',
+          email: 'Authentication enabled',
+          department: 'Your assigned role is loaded from Supabase.',
+        }
+    : DEMO_USERS[selectedRole];
 
   const handleSelectRole = (nextRole: UserRole) => {
     setSelectedRole(nextRole);
-    setEmail(DEMO_USERS[nextRole].email);
-    setPassword(ROLE_META[nextRole].defaultPass);
+    setEmail(backendMode ? '' : DEMO_USERS[nextRole].email);
+    setPassword(backendMode ? '' : ROLE_META[nextRole].defaultPass);
+    setIsCreatingAccount(false);
     setError(null);
   };
 
-  const handleSubmit = (event: React.FormEvent) => {
+  const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
+
+    if (backendMode && selectedRole === 'guest') {
+      setSubmitting(true);
+      try {
+        await signInAsGuest(guestName);
+      } catch (submitError) {
+        setError(submitError instanceof Error ? submitError.message : 'Guest sign-in failed.');
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
 
     if (selectedRole !== 'guest') {
       if (!email.trim() || !email.includes('@')) {
         setError('Please enter a valid KIET institutional email address.');
         return;
       }
-      if (password.trim().length < 4) {
-        setError('Please enter your portal password (at least 4 characters).');
+      if (password.trim().length < (backendMode ? 8 : 4)) {
+        setError(`Please enter your portal password (at least ${backendMode ? 8 : 4} characters).`);
         return;
       }
     }
 
     setSubmitting(true);
-    window.setTimeout(() => {
+    try {
+      if (backendMode) {
+        if (isCreatingAccount) {
+          if (selectedRole !== 'student') {
+            throw new Error('Only student self-registration is available. Faculty accounts are provisioned by an administrator.');
+          }
+          if (fullName.trim().length < 2) {
+            throw new Error('Enter your full name to create a student account.');
+          }
+          const signedIn = await signUp(fullName, email, password);
+          if (!signedIn) {
+            setError('Verify your email, then sign in with your new account.');
+          }
+        } else {
+          await signIn(email, password, selectedRole as Exclude<UserRole, 'guest'>);
+        }
+      } else {
+        await new Promise((resolve) => window.setTimeout(resolve, 360));
+        loginAs(selectedRole);
+      }
+    } catch (submitError) {
+      setError(submitError instanceof Error ? submitError.message : 'Sign-in failed.');
+    } finally {
       setSubmitting(false);
-      loginAs(selectedRole);
-    }, 360);
+    }
   };
 
   return (
@@ -321,7 +377,7 @@ export function LandingPage() {
                 >
                   <div>
                     <h2 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                      {activeMeta.headline}
+                      {backendMode && isCreatingAccount ? 'Create Student Account' : activeMeta.headline}
                     </h2>
                     <p className="mt-1 text-sm text-[var(--text-secondary)]">
                       {activeMeta.subtext}
@@ -344,7 +400,7 @@ export function LandingPage() {
                       </p>
                     </div>
                     <span className="shrink-0 rounded-full border border-emerald-400/35 bg-emerald-500/15 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-300 [html[data-theme=light]_&]:text-emerald-800">
-                      Demo
+                      {backendMode ? 'Secure' : 'Demo'}
                     </span>
                   </div>
 
@@ -366,12 +422,31 @@ export function LandingPage() {
                         </label>
 
                         <div className="rounded-2xl border border-fuchsia-400/30 bg-fuchsia-500/10 p-3.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                          No password required. Guests can browse lost & found reports, post new
-                          items, inspect smart matches, and submit ownership claims.
+                          {backendMode
+                            ? 'Continue with a temporary Supabase guest session to browse, post, and submit item claims.'
+                            : 'No password required. Guests can browse lost & found reports, post new items, inspect smart matches, and submit ownership claims.'}
                         </div>
                       </div>
                     ) : (
                       <>
+                        {backendMode && isCreatingAccount && (
+                          <label className="block space-y-1.5">
+                            <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
+                              Full Name
+                            </span>
+                            <input
+                              type="text"
+                              required
+                              minLength={2}
+                              maxLength={120}
+                              value={fullName}
+                              onChange={(e) => setFullName(e.target.value)}
+                              autoComplete="name"
+                              placeholder="Your full name"
+                              className="glass-input w-full rounded-xl px-4 py-3 text-sm"
+                            />
+                          </label>
+                        )}
                         <label className="block space-y-1.5">
                           <span className="text-xs font-semibold uppercase tracking-wider text-[var(--text-secondary)]">
                             KIET Email
@@ -384,7 +459,7 @@ export function LandingPage() {
                               value={email}
                               onChange={(e) => setEmail(e.target.value)}
                               autoComplete="username"
-                              placeholder="name@kietgroup.com"
+                              placeholder={backendMode ? 'your.email@kietgroup.com' : 'name@kietgroup.com'}
                               className="glass-input w-full rounded-xl py-3 pl-10 pr-4 text-sm"
                             />
                           </div>
@@ -397,16 +472,18 @@ export function LandingPage() {
                             </span>
                             <button
                               type="button"
-                              onClick={() =>
-                                addToast(
-                                  'Demo Access Enabled',
-                                  'Use the prefilled credentials or click any quick-access pill below.',
-                                  'info',
-                                )
-                              }
+                              onClick={() => {
+                                void requestPasswordReset(email).catch((resetError: unknown) =>
+                                  setError(
+                                    resetError instanceof Error
+                                      ? resetError.message
+                                      : 'Password reset request failed.',
+                                  ),
+                                );
+                              }}
                               className="text-xs font-medium text-[var(--accent-cyan)] hover:underline"
                             >
-                              Forgot password?
+                              {backendMode ? 'Forgot password?' : 'Demo access'}
                             </button>
                           </div>
                           <div className="relative">
@@ -416,7 +493,8 @@ export function LandingPage() {
                               required
                               value={password}
                               onChange={(e) => setPassword(e.target.value)}
-                              autoComplete="current-password"
+                              autoComplete={isCreatingAccount ? 'new-password' : 'current-password'}
+                              minLength={backendMode ? 8 : 4}
                               placeholder="Enter your password"
                               className="glass-input w-full rounded-xl py-3 pl-10 pr-11 text-sm"
                             />
@@ -436,13 +514,13 @@ export function LandingPage() {
                         </label>
 
                         <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--text-secondary)]">
-                          <input
+                          {!backendMode && <input
                             type="checkbox"
                             checked={rememberMe}
                             onChange={(e) => setRememberMe(e.target.checked)}
                             className="h-4 w-4 rounded accent-cyan-400"
-                          />
-                          Keep me signed in on this browser
+                          />}
+                          {!backendMode && 'Keep me signed in on this browser'}
                         </label>
                       </>
                     )}
@@ -468,7 +546,9 @@ export function LandingPage() {
                         </>
                       ) : (
                         <>
-                          {activeMeta.cta}
+                          {backendMode && isCreatingAccount
+                            ? 'Create Student Account'
+                            : activeMeta.cta}
                           <ArrowRight className="h-4 w-4" />
                         </>
                       )}
@@ -477,8 +557,21 @@ export function LandingPage() {
                 </motion.div>
               </AnimatePresence>
 
+              {backendMode && selectedRole === 'student' && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCreatingAccount((current) => !current);
+                    setError(null);
+                  }}
+                  className="w-full text-center text-xs font-medium text-[var(--accent-cyan)] hover:underline"
+                >
+                  {isCreatingAccount ? 'Already have a student account? Sign in' : 'New student? Create an account'}
+                </button>
+              )}
+
               {/* Divider + One-Click Demo Entry */}
-              <div className="space-y-3 pt-1">
+              {!backendMode && <div className="space-y-3 pt-1">
                 <div className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-wider text-[var(--text-muted)]">
                   <span className="h-px flex-1 bg-[var(--glass-border)]" />
                   <span>Instant Demo Switch</span>
@@ -496,7 +589,7 @@ export function LandingPage() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </div>}
             </div>
           </div>
         </motion.section>
@@ -505,7 +598,7 @@ export function LandingPage() {
       {/* Subtle Footer */}
       <footer className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-2 px-4 pb-6 text-xs text-[var(--text-muted)] sm:px-8">
         <p>© 2026 KIET CampusFix · Korangi Campus Operations</p>
-        <p>Local demo persistence enabled · Press Ctrl+K / ⌘K anytime</p>
+        <p>{backendMode ? 'Supabase authentication & persistence' : 'Local demo persistence enabled'} · Press Ctrl+K / ⌘K anytime</p>
       </footer>
     </div>
   );

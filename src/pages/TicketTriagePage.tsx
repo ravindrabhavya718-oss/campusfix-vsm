@@ -188,9 +188,10 @@ export function TicketTriagePage() {
               <button
                 key={status}
                 type="button"
-                onClick={() => {
-                  bulkUpdateTicketStatus(selectedIds, status);
-                  setSelectedIds([]);
+                onClick={async () => {
+                  if (await bulkUpdateTicketStatus(selectedIds, status)) {
+                    setSelectedIds([]);
+                  }
                 }}
                 className="rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-cyan-400/50"
               >
@@ -326,7 +327,7 @@ export function TicketTriagePage() {
                           onChange={(e) => {
                             const id = e.target.value || null;
                             const name = STAFF_MEMBERS.find((s) => s.id === id)?.name ?? 'Unassigned';
-                            updateTicket(ticket.id, { assignedToId: id }, `Assigned to ${name}`);
+                            void updateTicket(ticket.id, { assignedToId: id }, `Assigned to ${name}`);
                           }}
                           className="glass-input rounded-lg px-2.5 py-1 text-xs"
                         >
