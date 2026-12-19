@@ -1,17 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 192 192" fill="none">
-  <rect width="192" height="192" rx="44" fill="#0F4C81" />
-  <path
-    d="M52 134V74L96 45L140 74V134"
-    stroke="#FFFFFF"
-    stroke-width="10"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M73 102L90 119L122 84"
-    stroke="#38BDF8"
-    stroke-width="12"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <defs>
+    <linearGradient id="kietBg192" x1="12" y1="12" x2="180" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#060814" />
+      <stop offset="35%" stop-color="#312E81" />
+      <stop offset="70%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#C026D3" />
+    </linearGradient>
+    <radialGradient id="kietOrb192" cx="28%" cy="22%" r="55%">
+      <stop offset="0%" stop-color="#22D3EE" stop-opacity="0.7" />
+      <stop offset="100%" stop-color="#22D3EE" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+  <rect width="192" height="192" rx="48" fill="url(#kietBg192)" />
+  <rect width="192" height="192" rx="48" fill="url(#kietOrb192)" />
+  <rect x="6" y="6" width="180" height="180" rx="42" stroke="#FFFFFF" stroke-opacity="0.28" stroke-width="3" />
+  <path d="M96 42L107.8 78.2L144 90L107.8 101.8L96 138L84.2 101.8L48 90L84.2 78.2L96 42Z" fill="#FFFFFF" />
+  <text x="96" y="164" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="800" fill="#F8FAFC" text-anchor="middle" letter-spacing="4">KIET</text>
 </svg>

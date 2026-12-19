@@ -1,19 +1,18 @@
-# Authentication & Onboarding — CampusFix
+# Authentication & Role Switching — KIET CampusFix
 
-## Supported Flows
+KIET CampusFix includes a sleek split-screen glassmorphic login page ([`src/pages/LandingPage.tsx`](./src/pages/LandingPage.tsx)) supporting instant client-side role-based access for **KIET College, Korangi**:
 
-1. **Registration (`/register`):**
-   - Users select an onboarding role (`student`, `faculty`, or `campus_staff`), enter their institutional email, institutional ID / roll number / employee ID, optional enrollment number, department, and password.
-   - New profiles are created in `account_status = 'pending_verification'`.
-   - `department_admin` and `super_admin` roles cannot be self-assigned during registration; they require assignment by an active Super Administrator via `admin-user-actions`.
+| Role | Demo Persona | Email | Access Scope |
+| --- | --- | --- | --- |
+| **Student** | Aarav Menon | `aarav.menon@kietgroup.com` | Student Overview, Submit Issue, My Tickets, Lost & Found, Settings |
+| **Faculty / Admin** | Dr. Priya Nair | `priya.nair@kietgroup.com` | Analytics Dashboard, Ticket Triage Table/Board, Internal Notes, CSV Export, Lost & Found, Settings |
+| **Guest** | Campus Visitor | Passwordless pass | Public Lost & Found Gallery, Report Item, Claim Verification, Settings |
 
-2. **Login (`/login`):**
-   - Email + Password authentication via Supabase Auth (`signInWithPassword`).
-   - Optional Email OTP / Magic-Link login gated by `VITE_ENABLE_OTP_LOGIN=true` (disabled until an institutional SMTP/OTP provider is configured).
+## Features
 
-3. **Password Reset (`/reset-password`):**
-   - Sends a password recovery email via Supabase Auth (`resetPasswordForEmail`) redirecting to `/settings` for password update.
+- Segmented role tabs with Framer Motion glowing `layoutId` pill and smooth form transitions.
+- Password visibility toggle, email/password validation, and *Remember session* control.
+- One-click **Instant Demo Switch** pills on the login screen and a persistent role-switcher inside the sidebar and `Cmd+K` / `Ctrl+K` command palette.
+- Session state persists locally in `localStorage` under `kiet-campusfix-state-v1`.
 
-4. **Account Activation, Suspension, and Bulk Import:**
-   - Super Administrators approve pending registrations, suspend accounts with an audit-logged reason, or bulk-onboard validated CSV rosters via `bulk-import-users`.
-   - Pending or suspended users are gated by `RequireAuth` and blocked at the PostgreSQL RLS layer (`is_active_user()`).
+> **Production Note:** This repository is configured for client-side demo persistence. When connecting to an institutional SSO or identity provider (e.g., Google Workspace / OIDC), replace `loginAs` inside `src/context/AppContext.tsx` with your auth provider's session token exchange.

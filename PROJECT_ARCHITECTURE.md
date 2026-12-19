@@ -1,34 +1,53 @@
-# Project Architecture — CampusFix
+# KIET CampusFix — Project Architecture
 
-## 1. Architectural Overview
+**KIET CampusFix** is a client-side React + TypeScript + Vite web application built for **KIET College (Kakinada Institute of Engineering & Technology), Korangi, Andhra Pradesh**, styled with a sleek glossy glassmorphic aesthetic.
 
-CampusFix follows a modular React + TypeScript Single-Page Application (PWA) architecture backed by Supabase (PostgreSQL with Row Level Security, Supabase Auth, Supabase Storage, and Deno Edge Functions).
+## Tech Stack
 
+- **UI Framework:** React 19 + TypeScript (strict mode)
+- **Bundler:** Vite 6
+- **Styling:** Tailwind CSS v4 + `tailwind.config.ts` design tokens + CSS custom properties (`dark` default, `light` glass toggle)
+- **Motion:** Framer Motion (`<MotionConfig reducedMotion="user">`)
+- **Icons:** Lucide React
+- **Analytics Charts:** Recharts
+- **Persistence:** Client-side `localStorage` (`kiet-campusfix-state-v1`, `kiet-campusfix-theme`) with seeded demo data
+
+## Folder Structure
+
+```text
+src/
+├── assets/
+│   ├── backgrounds/       # 5 generated 16:9 PNG backgrounds (swappable by filename)
+│   ├── index.ts           # Static ES imports & BACKGROUND_ASSETS map
+│   └── README.md          # Image specs and swap instructions
+├── components/
+│   ├── layout/            # AppShell (sidebar, mobile drawer, navbar, role switcher)
+│   ├── student/           # TicketDetailDrawer (shared by student & faculty triage)
+│   └── ui/                # GlassBackground, GlassCard, ModalDialog, Badge, ProgressStepper,
+│                          # ImageUploadPreview, ToastContainer, EmptyState, CommandPalette, NotificationDrawer
+├── context/
+│   └── AppContext.tsx     # Unified state, CRUD actions, theme sync, localStorage persistence
+├── data/
+│   └── seed.ts            # Demo personas, buildings, staff, 12 tickets, 8 Lost & Found items, SLA trends
+├── pages/
+│   ├── LandingPage.tsx          # Split-screen glassmorphic login & role selector
+│   ├── StudentDashboardPage.tsx # KPI cards, quick categories, active tickets, timeline, FAB
+│   ├── SubmitTicketPage.tsx     # Issue reporting form with photo preview & live card preview
+│   ├── MyTicketsPage.tsx        # Search, status/category filters, progress steppers, drawer
+│   ├── FacultyDashboardPage.tsx # Executive KPIs, SLA alerts, 3 Recharts charts, CSV export
+│   ├── TicketTriagePage.tsx     # Responsive table + Kanban board, staff routing, bulk actions
+│   ├── LostFoundPage.tsx        # Public gallery, smart match suggestions, claim verification
+│   └── SettingsPage.tsx         # Theme toggle, role switcher, demo data reset
+├── types/
+│   └── index.ts           # All domain TypeScript interfaces & unions
+└── utils/
+    ├── format.ts          # Dates, SLA status calculation, formula-safe CSV export
+    ├── matching.ts        # Smart opposite-item Lost & Found match scorer
+    └── storage.ts         # Safe localStorage helpers
 ```
-Browser (React 19 + TypeScript Strict + Vite + Tailwind v4 + PWA)
-  ├── Public / Auth Routes (/login, /register, /reset-password)
-  ├── AuthGuard (Account status & role gating + backend RLS enforcement)
-  └── Feature Modules
-        ├── dashboards/ (HomeDashboardPage, StaffTaskBoardPage, DepartmentConsolePage, SuperAdminPage)
-        ├── complaints/ (SubmitComplaintPage, ComplaintsListPage, ComplaintDetailPage)
-        ├── lost-found/ (LostFoundPage)
-        ├── notices/ (NoticesPage)
-        ├── transport/ (TransportPage)
-        ├── directory/ (CampusDirectoryPage)
-        ├── notifications/ (NotificationsPage)
-        └── analytics/ (AnalyticsPage)
-              │
-              ▼
-Supabase Backend
-  ├── PostgreSQL 15 + RLS + Triggers + RPCs (supabase/migrations/0001..0005)
-  ├── Private Storage Buckets (signed URL access only)
-  └── Edge Functions (submit-anonymous-complaint, bulk-import-users, admin-user-actions, dispatch-notification)
-```
 
-## 2. Key Design Decisions
+## Key Design Decisions
 
-1. **Database-First Authorization:** Every table enables Row Level Security (`ALTER TABLE ... ENABLE ROW LEVEL SECURITY`). Frontend route guards (`RequireAuth`) improve UX, while PostgreSQL policies enforce data isolation.
-2. **Strict Separation of Anonymous Reports:** `complaints.reporter_id` is constrained by `chk_anonymous_no_reporter` to be `NULL` whenever `is_anonymous = true`. Any optional tracking linkage resides in `anonymous_reports`, to which staff and department administrators have zero `SELECT` privileges.
-3. **No Fabricated Institutional Data:** Departments, locations, bus routes, and user records are never pre-populated with guessed KIET College data. Super Administrators configure verified institutional records via the Admin Console or validated CSV imports.
-4. **Honest External Integration Boundaries:** Email, Push, SMS, OTP, and GPS providers check for configured credentials at runtime and report `skipped_unconfigured` / `Not Configured` rather than simulating delivery.
-5. **Cross-Platform Bundler Compatibility (`@rollup/wasm-node`):** Native `.node` Rollup addons can be blocked by Windows Application Control policies; `package.json` maps `rollup` to `@rollup/wasm-node` via npm `overrides` so builds and Vitest tests run deterministically without requiring unsigned native binary execution.
+1. **Zero External Backend Required:** Runs standalone in the browser with `localStorage` persistence and instant demo data reset.
+2. **Swappable Background Pipeline:** All portal backdrops live in `src/assets/backgrounds/` and are imported statically via `src/assets/index.ts`, with layered CSS mesh-gradient fallbacks inside `<GlassBackground />`.
+3. **Accessible Native Overlays:** All modals, drawers, and the `Cmd+K` / `Ctrl+K` command palette use native `<dialog>` elements with scroll containment and light-dismiss fallback.

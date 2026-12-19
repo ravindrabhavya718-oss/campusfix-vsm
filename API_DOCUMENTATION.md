@@ -1,35 +1,29 @@
-# API & Edge Function Documentation — CampusFix
+# API & Client Actions Reference — KIET CampusFix
 
-## 1. Supabase PostgREST & RPC Endpoints
+**KIET CampusFix** runs fully client-side with typed context actions exported by `useApp()` in [`src/context/AppContext.tsx`](./src/context/AppContext.tsx).
 
-All standard CRUD operations execute through `@supabase/supabase-js` under authenticated JWTs and PostgreSQL RLS policies.
+## Navigation & Session
 
-### `POST /rest/v1/rpc/lookup_anonymous_complaint`
-- **Auth:** Authenticated user
-- **Parameters:** `{ "p_reference_code": "CF-2026-001001", "p_tracking_token": "<token>" }`
-- **Returns:** `{ id, reference_code, title, status, priority, resolution_summary, created_at, updated_at }` without exposing reporter identity.
+- `loginAs(role, targetRoute?)` — Signs in as `student`, `faculty`, or `guest` and routes to the default workspace.
+- `switchRole(role)` — Instantly switches active role from the sidebar, settings, or command palette.
+- `logout()` — Returns to the split-screen login page.
+- `navigate(route, entityId?)` — Switches workspace page and optionally focuses a ticket or Lost & Found item.
+- `toggleTheme()` / `setTheme('dark' | 'light')` — Syncs document theme, `<meta name="color-scheme">`, and `localStorage`.
 
-## 2. Supabase Edge Functions (`supabase/functions/`)
+## Ticket Actions
 
-### `POST /functions/v1/submit-anonymous-complaint`
-- **Auth:** Active authenticated user JWT (`Authorization: Bearer <token>`)
-- **Rate Limit:** 5 requests/hour per user
-- **Payload:** `{ title, description, category_id, location_id?, custom_location_note?, priority, link_to_account_tracking? }`
-- **Response (201):** `{ complaint_id, reference_code, tracking_token, status, created_at }`
+- `createTicket(input)` — Generates `KT-XXXX`, calculates SLA target from priority, appends ticket and notification.
+- `updateTicket(ticketId, updates, summary?)` — Updates status, priority (recalculates SLA due time), or assigned staff ID and logs a timeline event.
+- `bulkUpdateTicketStatus(ticketIds, status)` — Moves multiple selected tickets in one action.
+- `addTicketComment(ticketId, message, isInternal?)` — Posts a public comment or a faculty-only internal note.
 
-### `POST /functions/v1/admin-user-actions`
-- **Auth:** `super_admin` JWT required
-- **Actions:**
-  - `set_account_status`: `{ action, target_user_id, status, reason? }`
-  - `assign_role`: `{ action, target_user_id, role, department_id? }`
-  - `audit_anonymous_escalation`: `{ action, complaint_id, justification }` (writes immutable `audit_logs` record)
+## Lost & Found Actions
 
-### `POST /functions/v1/bulk-import-users`
-- **Auth:** `super_admin` JWT required
-- **Payload:** `{ import_type: "students" | "faculty_staff", rows: [...] }` (max 500 rows per batch)
-- **Response:** `{ total, accepted, rejected, errors }`
+- `createLostFoundItem(input)` — Publishes a new Lost or Found card (`LF-XXX`) and raises a notification.
+- `submitClaim(itemId, answer, note)` — Records a pending verification claim against an item.
+- `reviewClaim(itemId, claimId, 'Approved' | 'Rejected')` — Approves (marks item returned & rejects competing pending claims) or rejects a claim.
 
-### `POST /functions/v1/dispatch-notification`
-- **Auth:** `super_admin` or `department_admin` JWT
-- **Payload:** `{ user_id, title, body, channel: "in_app" | "email" | "push" | "sms", category?, reference_type?, reference_id? }`
-- **Behavior:** Always persists an in-app notification; attempts external email only when `RESEND_API_KEY` is configured and otherwise records `external_delivery_status = 'skipped_unconfigured'`.
+## Utilities
+
+- `exportTicketsToCsv(tickets, getStaffName)` ([`src/utils/format.ts`](./src/utils/format.ts)) — Formula-injection-safe CSV download (`kiet-campusfix-tickets-YYYY-MM-DD.csv`).
+- `findMatchSuggestions(target, allItems)` ([`src/utils/matching.ts`](./src/utils/matching.ts)) — Weighted category, building, keyword, and date-proximity match scorer.

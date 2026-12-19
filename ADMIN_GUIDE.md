@@ -1,20 +1,29 @@
-# Administrator Guide — CampusFix (KIET College, Korangi)
+# Administrator & Faculty Guide — KIET CampusFix
 
-## Initial Institutional Configuration (Super Administrator)
+This guide covers the **Faculty / Admin** workspace in **KIET CampusFix** for **KIET College (Kakinada Institute of Engineering & Technology), Korangi**.
 
-1. Sign in with your bootstrap `super_admin` account and open **Super Admin** (`/admin`).
-2. **Configure Departments:** Add verified KIET College academic and operational departments (e.g., code, name, contact email).
-3. **Configure Campus Locations:** Add verified buildings, blocks, classrooms, laboratories, and facilities (and optional verified GPS coordinates).
-4. **Review Complaint Categories:** Enable, disable, rename, or adjust SLA hours for default categories to match actual campus facilities.
-5. **Configure Transport Routes:** Open **Transport & Buses** (`/transport`) to enter verified bus route codes, vehicle registrations, driver names, and stops.
-6. **Onboard Users:**
-   - Approve pending self-registrations under **Users & Roles**.
-   - Or upload validated student/faculty/staff CSV rosters under **CSV Bulk Import**.
-7. **Publish Official Notices:** Create campus-wide announcements under **Notices & Alerts** (`/notices`) or approve faculty drafts.
+## Signing In
 
-## Department Administrator Workflow
+Select **Faculty** on the login page (`priya.nair@kietgroup.com`) or switch roles from the sidebar role-switcher pill.
 
-- Open **Department Console** (`/department`) to monitor department-scoped issues and SLA overdue alerts.
-- Assign campus staff members to incoming complaints.
-- Moderate Lost & Found ownership claims and generate handover verification codes.
-- Publish department-scoped notices.
+## Executive Analytics Dashboard
+
+- Review live KPI cards: **Active Queue**, **Avg Resolution**, **SLA Compliance %**, and **Overdue SLA**.
+- Monitor the **Active SLA Breach & Risk Alerts** strip to jump directly into overdue or at-risk tickets.
+- Inspect three interactive **Recharts** visualizations:
+  1. **Avg Resolution Time (Hours)** — 7-day trend area chart
+  2. **Tickets by Category** — bar chart across maintenance teams
+  3. **Building Hotspots** — horizontal density chart by campus block
+- Click **Export CSV** to download a spreadsheet-safe report of all tickets.
+
+## Ticket Triage & Management Console
+
+- Toggle between **Table View** (sticky headers + responsive stacked cards on narrow screens) and **Kanban Board View** (`Open`, `In Progress`, `Resolved`, `Closed`).
+- Filter by search query, status, or priority.
+- Update status, override priority (automatically recalculates SLA due time), or assign maintenance staff inline.
+- Select multiple rows to run **Bulk Status Updates** or export only selected tickets to CSV.
+- Click **Manage** on any ticket to open the Triage Drawer with a dedicated **Internal Notes** tab visible only to faculty/admin staff.
+
+## Lost & Found Claim Approval
+
+Open any item in **Lost & Found** to review pending verification answers and **Approve** (marks item returned) or **Reject** claims.

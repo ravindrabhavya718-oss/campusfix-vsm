@@ -1,4 +1,4 @@
-name: CampusFix CI
+name: KIET CampusFix CI
 
 on:
   push:

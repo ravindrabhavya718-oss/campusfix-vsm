@@ -1,17 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0F4C81" />
-  <path
-    d="M18 44V24L32 15L46 24V44"
-    stroke="#FFFFFF"
-    stroke-width="3.5"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M25 34L30 39L40 28"
-    stroke="#38BDF8"
-    stroke-width="4"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
+  <defs>
+    <linearGradient id="kietGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#E879F9" />
+    </linearGradient>
+    <linearGradient id="kietShine" x1="12" y1="8" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="18" fill="url(#kietGrad)" />
+  <rect x="2" y="2" width="60" height="60" rx="16" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="1.5" />
+  <path d="M10 18C10 12 16 8 24 8H40C48 8 54 12 54 18V26C44 30 20 30 10 26V18Z" fill="url(#kietShine)" />
+  <path d="M32 16L35.4 26.6L46 30L35.4 33.4L32 44L28.6 33.4L18 30L28.6 26.6L32 16Z" fill="#FFFFFF" />
+  <circle cx="46" cy="18" r="3" fill="#FFFFFF" fill-opacity="0.88" />
 </svg>

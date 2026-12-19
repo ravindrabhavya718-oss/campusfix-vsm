@@ -1,24 +1,26 @@
-# Testing & Quality Assurance Report — CampusFix
+# Testing Report — KIET CampusFix
 
-## Automated Test Suite (`npm run test`)
+## Automated Checks
 
-| Test File | Scope Covered |
-| --- | --- |
-| `src/test/rbac.test.ts` | 5-role permission boundaries (`student`, `faculty`, `campus_staff`, `department_admin`, `super_admin`), primary role resolution, and complaint status transition authorization |
-| `src/test/validation-and-security.test.ts` | Zod form validation (`registerSchema`, `complaintSchema`), `DOMPurify` XSS stripping, filename sanitization, MIME/size upload checks, CSV import validation, and CSV formula-injection neutralization |
-| `src/test/ui-accessibility.test.tsx` | Native `<dialog>` modal semantics, semantic `ResponsiveTable` (`<caption>`, `<th scope>`), `FormField` `aria-describedby`/`aria-invalid` linkage, and `LoginPage` autocomplete attributes |
-| `src/test/migrations-integrity.test.ts` | Verifies RLS is enabled across all 26 PostgreSQL tables, anonymous reporter `NULL` constraint `chk_anonymous_no_reporter`, and absence of legacy/fabricated institutional strings |
-
-## Verification Pipeline
-
-Execute all checks together:
+Run all checks together with:
 
 ```bash
 npm run check:all
 ```
 
-This runs:
-1. `tsc -b --noEmit` (TypeScript strict mode — 0 errors)
-2. `eslint .` (TypeScript + React Hooks lint rules — 0 errors, 2 fast-refresh warnings)
-3. `vitest run` (4 test files, 16/16 tests passed)
-4. `vite build` (Production bundle + PWA `manifest.webmanifest` and `sw.js` generated)
+| Check | Tool | Coverage |
+| --- | --- | --- |
+| Type checking | TypeScript (`tsc -b --noEmit`) | Strict mode, `noUncheckedIndexedAccess`, unused locals/params |
+| Linting | ESLint (`recommendedTypeChecked`) | React Hooks rules, React Refresh, async promise safety |
+| Unit tests | Vitest (`src/test/*.test.ts`) | SLA calculations, priority windows, Lost & Found match scorer, CSV escaping |
+| Production build | Vite (`vite build`) | Bundles TSX, Tailwind CSS, and all 5 hashed `src/assets/backgrounds/*.png` assets |
+
+## Manual UX Checklist
+
+- Dark Glass default & Light Glass toggle with zero flash on reload
+- Split-screen login across Student, Faculty, and Guest roles
+- `Cmd+K` / `Ctrl+K` command palette keyboard navigation
+- Student issue submission with photo preview & anonymous toggle
+- Faculty analytics charts, triage table/board switching, internal notes, bulk CSV export
+- Lost & Found tabs, smart matches, claim verification, and approval workflow
+- Responsive mobile drawer and stacked triage table cards below 700px container width

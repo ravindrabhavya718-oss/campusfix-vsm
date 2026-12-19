@@ -1,19 +1,30 @@
-# Student & Campus User Guide — CampusFix
+# Student Guide — KIET CampusFix
 
-## Getting Started
+Welcome to **KIET CampusFix**, the campus maintenance and Lost & Found portal for **KIET College (Kakinada Institute of Engineering & Technology), Korangi**.
 
-1. Register at `/register` using your institutional email and college ID / roll number.
-2. Verify your email address and wait for institutional administrator activation (or use an invite link if bulk-imported).
+## Signing In
 
-## Submitting & Tracking Issues
+1. Open the login page and select **Student**.
+2. Use the prefilled demo email (`aarav.menon@kietgroup.com`) or click the **Student →** instant demo pill.
+3. Press **`Cmd+K`** (macOS) or **`Ctrl+K`** (Windows/Linux) anytime to jump between pages, tickets, and Lost & Found items.
 
-- Open **Report an Issue** (`/complaints/new`), select the category, location, urgency, and describe the issue.
-- Optionally attach images (EXIF metadata such as GPS coordinates is automatically stripped before upload).
-- **Anonymous Reporting:** Check **Submit as an Anonymous Report** if you do not want your identity shown to staff or department administrators. Save the one-time **Reference Code** and **Tracking Token** shown after submission to track progress at any time.
-- View updates, reply to staff questions, or reopen resolved issues (within the configured reopen window) from **My & Campus Issues** (`/complaints`).
+## Reporting a Campus Issue
 
-## Lost & Found, Notices, Transport & Directory
+- Click **Report Issue** in the sidebar or the floating **Quick Report** button on the Student Overview.
+- Pick a category (`Wi-Fi / IT`, `Electrical`, `Plumbing`, `HVAC`, `Furniture`, `Safety`, `Cleanliness`, or `Lab Equipment`).
+- Select the building and room, choose priority (`Low` 48h, `Medium` 24h, `High` 12h, `Critical` 4h SLA), and describe the issue.
+- Optionally upload a photo preview (PNG, JPG, WebP up to 2 MB — stays local in your browser) and toggle **Submit Anonymously** if you want your name hidden.
+- Preview the live glass ticket card on the right before submitting.
 
-- **Lost & Found (`/lost-found`):** Report lost/found items or submit a claim with ownership verification details. Personal phone numbers and emails are never published.
-- **Notices (`/notices`):** Look for the **Official Verified Notice** badge on campus and department announcements.
-- **Directory (`/directory`) & Transport (`/transport`):** Search verified facilities and bus routes configured by campus administrators.
+## Tracking Your Tickets
+
+- Open **My Tickets** to search by ID/title/building and filter by status or category.
+- Each card includes a visual progress stepper (`Open` → `In Progress` → `Resolved` → `Closed`) and SLA badge.
+- Click any ticket to open the slide-over detail drawer to inspect the full timeline, attached photo, and post comments.
+
+## Using Lost & Found
+
+- Open **Lost & Found** (also accessible publicly to **Guest** visitors).
+- Filter by **Lost**, **Found**, category chips, or live search.
+- Click **Report Lost / Found** to post an item with an image preview, contact preference, and verification question.
+- Inspect **Smart Match Suggestions** on any item and submit verification claims directly from the detail modal.

@@ -1,34 +1,38 @@
-# Environment Setup Guide — CampusFix
+# Environment Setup — KIET CampusFix
 
-## Frontend Variables (`.env.local`)
+## Prerequisites
 
-Copy `.env.example` to `.env.local`:
+- **Node.js** 18+ (22 recommended for CI parity)
+- **npm** 9+
 
-```env
-VITE_SUPABASE_URL=https://your-project-ref.supabase.co
-VITE_SUPABASE_ANON_KEY=your-public-anon-key
-VITE_INSTITUTION_NAME=KIET College (Kakinada Institute of Engineering & Technology), Korangi
-VITE_INSTITUTION_LOCATION=Korangi, Andhra Pradesh, India
-VITE_ENABLE_OTP_LOGIN=false
-VITE_ENABLE_PUSH_NOTIFICATIONS=false
-VITE_VAPID_PUBLIC_KEY=
-```
-
-> **Security Rule:** Never expose `SUPABASE_SERVICE_ROLE_KEY` in any `VITE_*` variable or frontend source file.
-
-## Edge Function Secrets (Supabase Server Only)
-
-| Variable | Required | Purpose |
-| --- | --- | --- |
-| `SUPABASE_URL` | Yes | Supabase API base URL |
-| `SUPABASE_ANON_KEY` | Yes | Used to validate caller JWTs |
-| `SUPABASE_SERVICE_ROLE_KEY` | Yes | Used inside privileged Edge Functions after RBAC verification |
-| `RESEND_API_KEY` | Optional | Enables outbound email notifications in `dispatch-notification` |
-| `NOTIFICATION_FROM_EMAIL` | Optional | Sender address when `RESEND_API_KEY` is configured |
-
-## Local Development Commands
+## Setup Steps
 
 ```bash
 npm install
 npm run dev
 ```
+
+Open the local URL printed by Vite (typically `http://localhost:5173`).
+
+## Optional `.env.local`
+
+Copy [`.env.example`](./.env.example) to `.env.local` only if you want to customize display environment variables:
+
+```env
+VITE_APP_NAME=KIET CampusFix
+VITE_INSTITUTION_NAME=KIET College (Kakinada Institute of Engineering & Technology), Korangi
+VITE_INSTITUTION_LOCATION=Korangi, Andhra Pradesh, India
+```
+
+No external API keys or database credentials are required.
+
+## Available Scripts
+
+| Command | Description |
+| --- | --- |
+| `npm run dev` | Start Vite development server |
+| `npm run typecheck` | Run TypeScript strict type checking (`tsc -b --noEmit`) |
+| `npm run lint` | Run ESLint with `recommendedTypeChecked` rules |
+| `npm run test` | Run Vitest unit & utility test suite |
+| `npm run build` | Build production bundle into `dist/` |
+| `npm run check:all` | Run typecheck, lint, test, and build together |
