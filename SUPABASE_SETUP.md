@@ -29,7 +29,7 @@ This project setup work is source-only; no hosted database has been linked or ch
 
 ## Validate Locally
 
-The SQL tests use pgTAP and require Docker plus the Supabase CLI. From the repository root:
+The SQL tests use pgTAP and install it inside the test transaction, so the file can also be run directly in the Supabase SQL Editor after the migration is applied. From the repository root, local validation requires Docker plus the Supabase CLI:
 
 ```bash
 supabase start
@@ -38,7 +38,7 @@ supabase test db
 supabase stop
 ```
 
-`supabase db reset` resets the **local** Supabase database and reapplies local migrations; do not use it as a hosted-database command. The SQL tests are in [`supabase/tests/database.test.sql`](supabase/tests/database.test.sql).
+`supabase db reset` resets the **local** Supabase database and reapplies local migrations; do not use it as a hosted-database command. The SQL tests are in [`supabase/tests/database.test.sql`](supabase/tests/database.test.sql). The test transaction sets the `extensions` schema on its search path so pgTAP assertions resolve when run in the hosted SQL Editor.
 
 ## Configure Supabase Auth
 

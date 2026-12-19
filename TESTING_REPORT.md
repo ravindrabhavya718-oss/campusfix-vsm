@@ -17,7 +17,7 @@ npm run check:all
 
 ## Database Migration Tests
 
-[`supabase/tests/database.test.sql`](supabase/tests/database.test.sql) contains pgTAP checks for the KIET schema, enums, RLS coverage, client write restrictions, a comment-visibility policy, and both Storage buckets.
+[`supabase/tests/database.test.sql`](supabase/tests/database.test.sql) contains pgTAP checks for the KIET schema, enums, RLS coverage, client write restrictions, a comment-visibility policy, and both Storage buckets. It installs pgTAP in its transaction and includes the `extensions` schema in its search path, so it can also be run directly in the Supabase SQL Editor after the migration.
 
 To run them locally, start the Supabase stack and run `supabase test db`. This requires Docker and the Supabase CLI. The migration and SQL tests have **not** been applied to or executed against a hosted Supabase project as part of this source-only change.
 
