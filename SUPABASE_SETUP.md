@@ -46,9 +46,11 @@ After applying the migration to the intended project:
 
 1. In Supabase Auth settings, enable email/password sign-up and anonymous sign-ins.
 2. Keep email confirmations enabled for student registration.
-3. Set the Site URL to the deployed app URL and allow the local development and deployed URLs as redirect URLs. For the current GitHub Pages project site, use `https://ravindrabhavya718-oss.github.io/campusfix-vsm/`; update it if the deployment URL differs.
-4. Create a Student account through the app and confirm its email if required.
-5. Promote only trusted Faculty accounts using the Supabase SQL Editor:
+3. Set the Site URL to the deployed app URL and allow the local development and deployed URLs as redirect URLs. Sign-up sends the current app origin and path as `emailRedirectTo`, so allow the exact production URL. For the current GitHub Pages project site, use `https://ravindrabhavya718-oss.github.io/campusfix-vsm/`; update it if the deployment URL differs.
+4. In **Authentication → Email Templates → Confirm signup**, set the subject to `Confirm your KIET CampusFix account` and copy the HTML from [`supabase/templates/confirmation.html`](supabase/templates/confirmation.html). The template provides a prominent confirmation button and a fallback link.
+5. To have messages actually come **from KIET College**, configure a custom SMTP provider under **Project Settings → Authentication → SMTP Settings**. Set the sender name to `KIET College` and use a sender address on a domain you own and have verified with that provider. The `sender_name` in `supabase/config.toml` applies to local development only; hosted projects must be configured in the dashboard. Do not put SMTP credentials in `.env.example`, frontend variables, or source control. Supabase's built-in sender may restrict recipients and does not provide production delivery guarantees.
+6. Create a Student account through the app and confirm its email if required.
+7. Promote only trusted Faculty accounts using the Supabase SQL Editor:
 
 ```sql
 update public.profiles

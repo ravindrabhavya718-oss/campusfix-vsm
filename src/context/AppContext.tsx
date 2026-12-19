@@ -340,7 +340,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { full_name: name.trim() } },
+        options: {
+          data: { full_name: name.trim() },
+          emailRedirectTo: `${window.location.origin}${window.location.pathname}`,
+        },
       });
       if (error) {
         throw new Error(error.message);
@@ -348,7 +351,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (!data.session) {
         addToast(
           'Check your email to verify your account',
-          'After verification, sign in with the same email and password.',
+          'Use the Confirm my email button. The link returns you to CampusFix.',
           'success',
         );
         return false;

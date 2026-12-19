@@ -19,6 +19,8 @@ Newly registered email accounts receive the `student` role from a database trigg
 
 Email confirmation and anonymous sign-in must be enabled in the Supabase project. Guest sessions are anonymous Auth users, not a bypass of Row Level Security.
 
+Student sign-up requests an email confirmation redirect to the current app URL. The deployed URL must be in Supabase Auth's redirect allow list. The confirmation message uses the branded template in [`supabase/templates/confirmation.html`](supabase/templates/confirmation.html); hosted projects need the template and verified custom SMTP sender configured in Supabase Dashboard. See [Supabase Setup](SUPABASE_SETUP.md).
+
 ## Local Demo Personas
 
 Without Supabase environment variables, the landing page offers the seeded Student, Faculty, and Guest personas and role switching through the sidebar and command palette. Those identities are for local demonstration only and are not Supabase accounts.

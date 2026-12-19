@@ -160,10 +160,7 @@ export function LandingPage() {
           if (fullName.trim().length < 2) {
             throw new Error('Enter your full name to create a student account.');
           }
-          const signedIn = await signUp(fullName, email, password);
-          if (!signedIn) {
-            setError('Verify your email, then sign in with your new account.');
-          }
+          await signUp(fullName, email, password);
         } else {
           await signIn(email, password, selectedRole as Exclude<UserRole, 'guest'>);
         }

@@ -7,7 +7,7 @@ The UI consumes typed state and actions from `useApp()` in [`src/context/AppCont
 - `navigate(route, entityId?)` — Opens a workspace route and optionally focuses a ticket or Lost & Found item; inaccessible routes are rejected with a warning toast.
 - `loginAs(role, targetRoute?)` / `switchRole(role)` — Select demo personas only. With Supabase configured, role switching is blocked; `loginAs('guest')` starts an anonymous Auth session.
 - `signIn(email, password, expectedRole)` — Signs in with email/password and verifies the account's database role.
-- `signUp(name, email, password)` — Creates a Student account. Returns `false` when email confirmation is required before sign-in.
+- `signUp(name, email, password)` — Creates a Student account and directs the confirmation link back to the current app URL. Returns `false` when email confirmation is required before sign-in; allow that URL in Supabase Auth settings.
 - `signInAsGuest(name)` — Starts a passwordless anonymous Supabase Auth session for Lost & Found.
 - `requestPasswordReset(email)` — Requests a Supabase password reset email; demo mode reports that password reset is unavailable.
 - `logout()` — Signs out of Supabase or clears the local demo session.

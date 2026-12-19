@@ -8,3 +8,10 @@ additional_redirect_urls = ["https://ravindrabhavya718-oss.github.io/campusfix-v
 
 [auth.email]
 enable_confirmations = true
+
+[auth.email.smtp]
+sender_name = "KIET College"
+
+[auth.email.template.confirmation]
+subject = "Confirm your KIET CampusFix account"
+content_path = "./supabase/templates/confirmation.html"
