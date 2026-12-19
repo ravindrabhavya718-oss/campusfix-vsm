@@ -1,201 +1,80 @@
-import { useEffect } from 'react';
-import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { ErrorBoundary } from './components/ui/ErrorBoundary';
-import { ToastProvider } from './components/ui/ToastRegion';
-import { AuthProvider } from './features/auth/AuthContext';
-import { RequireAuth } from './features/auth/AuthGuard';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { AppShell } from './components/layout/AppShell';
-import { LoginPage } from './features/auth/LoginPage';
-import { RegisterPage } from './features/auth/RegisterPage';
-import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
-import { ProfileSettingsPage } from './features/auth/ProfileSettingsPage';
-import { HomeDashboardPage } from './features/dashboards/HomeDashboardPage';
-import { SubmitComplaintPage } from './features/complaints/SubmitComplaintPage';
-import { ComplaintsListPage } from './features/complaints/ComplaintsListPage';
-import { ComplaintDetailPage } from './features/complaints/ComplaintDetailPage';
-import { LostFoundPage } from './features/lost-found/LostFoundPage';
-import { NoticesPage } from './features/notices/NoticesPage';
-import { TransportPage } from './features/transport/TransportPage';
-import { CampusDirectoryPage } from './features/directory/CampusDirectoryPage';
-import { NotificationsPage } from './features/notifications/NotificationsPage';
-import { StaffTaskBoardPage } from './features/dashboards/StaffTaskBoardPage';
-import { DepartmentConsolePage } from './features/dashboards/DepartmentConsolePage';
-import { AnalyticsPage } from './features/analytics/AnalyticsPage';
-import { SuperAdminPage } from './features/dashboards/SuperAdminPage';
+import { CommandPalette } from './components/ui/CommandPalette';
+import { NotificationDrawer } from './components/ui/NotificationDrawer';
+import { ToastContainer } from './components/ui/ToastContainer';
+import { AppProvider, useApp } from './context/AppContext';
+import { FacultyDashboardPage } from './pages/FacultyDashboardPage';
+import { LandingPage } from './pages/LandingPage';
+import { LostFoundPage } from './pages/LostFoundPage';
+import { MyTicketsPage } from './pages/MyTicketsPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { StudentDashboardPage } from './pages/StudentDashboardPage';
+import { SubmitTicketPage } from './pages/SubmitTicketPage';
+import { TicketTriagePage } from './pages/TicketTriagePage';
 
-const ROUTE_TITLES: Record<string, string> = {
-  '/login': 'Sign In | CampusFix',
-  '/register': 'Register | CampusFix',
-  '/reset-password': 'Reset Password | CampusFix',
-  '/dashboard': 'Dashboard | CampusFix',
-  '/complaints': 'Campus Issues | CampusFix',
-  '/complaints/new': 'Report an Issue | CampusFix',
-  '/lost-found': 'Lost & Found | CampusFix',
-  '/notices': 'Notices & Announcements | CampusFix',
-  '/transport': 'Transport & Buses | CampusFix',
-  '/directory': 'Campus Directory | CampusFix',
-  '/notifications': 'Notifications | CampusFix',
-  '/staff/tasks': 'Staff Task Board | CampusFix',
-  '/department': 'Department Console | CampusFix',
-  '/analytics': 'Analytics & Reports | CampusFix',
-  '/admin': 'Super Admin Console | CampusFix',
-  '/settings': 'Profile & Settings | CampusFix',
-};
+function WorkspaceRouter() {
+  const { activeRoute, isAuthenticated } = useApp();
 
-function RouteTitleSync() {
-  const { pathname } = useLocation();
-  useEffect(() => {
-    document.title = ROUTE_TITLES[pathname] ?? 'CampusFix | VSM College, Ravulapalem';
-  }, [pathname]);
-  return null;
-}
+  if (!isAuthenticated || activeRoute === 'landing') {
+    return (
+      <>
+        <LandingPage />
+        <CommandPalette />
+        <ToastContainer />
+      </>
+    );
+  }
 
-function ProtectedShell({
-  children,
-  allowedRoles,
-}: {
-  children: React.ReactNode;
-  allowedRoles?: Parameters<typeof RequireAuth>[0]['allowedRoles'];
-}) {
+  const renderPage = () => {
+    switch (activeRoute) {
+      case 'student-dashboard':
+        return <StudentDashboardPage />;
+      case 'submit-ticket':
+        return <SubmitTicketPage />;
+      case 'my-tickets':
+        return <MyTicketsPage />;
+      case 'faculty-dashboard':
+        return <FacultyDashboardPage />;
+      case 'ticket-triage':
+        return <TicketTriagePage />;
+      case 'lost-found':
+        return <LostFoundPage />;
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return <StudentDashboardPage />;
+    }
+  };
+
   return (
-    <RequireAuth allowedRoles={allowedRoles}>
-      <AppShell>{children}</AppShell>
-    </RequireAuth>
+    <AppShell>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeRoute}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+        >
+          {renderPage()}
+        </motion.div>
+      </AnimatePresence>
+
+      <CommandPalette />
+      <NotificationDrawer />
+      <ToastContainer />
+    </AppShell>
   );
 }
 
 export function App() {
   return (
-    <ErrorBoundary>
-      <ToastProvider>
-        <AuthProvider>
-          <BrowserRouter>
-            <RouteTitleSync />
-            <Routes>
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-
-              <Route
-                path="/dashboard"
-                element={
-                  <ProtectedShell>
-                    <HomeDashboardPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/complaints/new"
-                element={
-                  <ProtectedShell>
-                    <SubmitComplaintPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/complaints"
-                element={
-                  <ProtectedShell>
-                    <ComplaintsListPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/complaints/:id"
-                element={
-                  <ProtectedShell>
-                    <ComplaintDetailPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/lost-found"
-                element={
-                  <ProtectedShell>
-                    <LostFoundPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/notices"
-                element={
-                  <ProtectedShell>
-                    <NoticesPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/transport"
-                element={
-                  <ProtectedShell>
-                    <TransportPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/directory"
-                element={
-                  <ProtectedShell>
-                    <CampusDirectoryPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/notifications"
-                element={
-                  <ProtectedShell>
-                    <NotificationsPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/staff/tasks"
-                element={
-                  <ProtectedShell allowedRoles={['campus_staff', 'super_admin']}>
-                    <StaffTaskBoardPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/department"
-                element={
-                  <ProtectedShell allowedRoles={['department_admin', 'super_admin']}>
-                    <DepartmentConsolePage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/analytics"
-                element={
-                  <ProtectedShell allowedRoles={['department_admin', 'super_admin']}>
-                    <AnalyticsPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/admin"
-                element={
-                  <ProtectedShell allowedRoles={['super_admin']}>
-                    <SuperAdminPage />
-                  </ProtectedShell>
-                }
-              />
-              <Route
-                path="/settings"
-                element={
-                  <ProtectedShell>
-                    <ProfileSettingsPage />
-                  </ProtectedShell>
-                }
-              />
-
-              <Route path="/" element={<Navigate to="/dashboard" replace />} />
-              <Route path="*" element={<Navigate to="/dashboard" replace />} />
-            </Routes>
-          </BrowserRouter>
-        </AuthProvider>
-      </ToastProvider>
-    </ErrorBoundary>
+    <MotionConfig reducedMotion="user">
+      <AppProvider>
+        <WorkspaceRouter />
+      </AppProvider>
+    </MotionConfig>
   );
 }
 

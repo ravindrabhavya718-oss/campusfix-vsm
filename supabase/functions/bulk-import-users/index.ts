@@ -1,5 +1,5 @@
 // Edge Function: bulk-import-users
-// Super Admin-only validated CSV bulk onboarding for VSM College students, faculty, and staff.
+// Super Admin-only validated CSV bulk onboarding for KIET College students, faculty, and staff.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.4';
 import { corsHeaders, jsonResponse } from '../_shared/cors.ts';

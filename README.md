@@ -1,48 +1,28 @@
-# CampusFix — VSM College, Ravulapalem
+# KIET CampusFix
 
-CampusFix is a production-oriented campus management, issue resolution, lost & found, and student support platform configured for **VSM College, Ravulapalem, Andhra Pradesh, India**.
+A sleek, minimalist glossy glassmorphic campus issue reporting, faculty SLA triage analytics, and Lost & Found web platform built with **React**, **TypeScript**, **Vite**, **Tailwind CSS**, **Framer Motion**, **Lucide React**, and **Recharts**.
 
-> **Institutional Notice:** This platform is engineered for deployment following official authorization and configuration by VSM College administrators. It ships with zero fabricated student records, zero invented bus routes or buildings, and no unverified institutional endorsement claims.
+## Key Features
 
-## Core Capabilities
-
-- **5-Role RBAC Enforced by PostgreSQL RLS:** Student, Faculty, Campus Staff, Department Administrator, and Super Administrator.
-- **Campus Issue Management:** Configurable categories & SLA targets, campus locations, photo/PDF attachments with client-side EXIF stripping, assignment workflows, comments/internal notes, reopening, escalation, and immutable status audit history.
-- **Privacy-Protected Anonymous Reporting:** Edge Function submission (`submit-anonymous-complaint`) separates reporter identity (`complaints.reporter_id = NULL`) into an isolated `anonymous_reports` table and issues a one-time tracking token.
-- **Lost & Found:** Report lost/found items, submit ownership claims without exposing private contact details, and verify handovers with handover codes.
-- **Verified Notices & Announcements:** Audience-targeted announcements with approval gates and an Official Verified Notice indicator.
-- **Transport & Campus Directory:** Admin-configured bus routes, stops, departments, buildings, labs, and verified map coordinates (with transparent non-configured status when GPS telemetry is not integrated).
-- **Analytics & Administration:** Real-query metrics, formula-safe CSV export, validated CSV bulk user onboarding, and immutable audit logs.
-- **Installable PWA:** Responsive mobile-first UI with light/dark system theming and honest offline fallback notice.
+- **Glassmorphic Design System & Motion**: Layered frosted glass surfaces (`backdrop-blur-xl/2xl`), 1px translucent borders, inner edge highlights, ambient indigo/violet/cyan/magenta gradients, dark glass default with optional light glass toggle, and `prefers-reduced-motion` support.
+- **Role-Based Access & Command Palette**: Instant demo role-switcher (Student, Faculty/Admin, Guest Lost & Found), persistent translucent sidebar/top navbar with glowing route indicators, notifications drawer, toast alerts, and keyboard-accessible **`Cmd+K` / `Ctrl+K`** command palette.
+- **Student Module**: Overview dashboard with live issue stats, recent updates timeline, quick category shortcuts, floating quick-report FAB, Submit Issue form with photo upload preview & anonymous toggle, and My Tickets tracker with progress steppers, detail drawer, and live comments.
+- **Faculty & Admin Module**: Executive analytics dashboard with KPI cards, SLA breach & risk alerts, 3 Recharts visualizations (Avg Resolution Time, Tickets by Category, Building Hotspots), ticket triage table (responsive stacked cards on mobile) & Kanban board toggle, staff assignment, priority override, internal notes, bulk status actions, and safe CSV export.
+- **Lost & Found Module**: Public gallery accessible to Students, Faculty, and Guests, Lost/Found/All tabs, category chips, live search, smart opposite-item match suggestions, Report Item modal with photo preview & verification question, and claim verification/approval workflow.
+- **Background Assets Pipeline**: All 5 glossy 16:9 PNG backgrounds live in `src/assets/backgrounds/` and are statically imported via [`src/assets/index.ts`](src/assets/index.ts). See [`src/assets/README.md`](src/assets/README.md) to swap images without editing code.
+- **Local Persistence**: All tickets, comments, internal notes, Lost & Found items, claims, notifications, and theme preferences persist in `localStorage` with one-click demo data reset in Settings.
 
 ## Quick Start
-
-1. Copy `.env.example` to `.env.local` and set your Supabase URL and Anon Key. See [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md).
-2. Apply SQL migrations in `supabase/migrations/` to your Supabase PostgreSQL instance.
-3. Deploy Edge Functions in `supabase/functions/`.
-4. Install dependencies and start the development server:
 
 ```bash
 npm install
 npm run dev
 ```
 
-5. Run verification checks:
+## Verification Scripts
 
 ```bash
-npm run check:all
+npm run typecheck
+npm run lint
+npm run build
 ```
-
-## Documentation Index
-
-- [PROJECT_ARCHITECTURE.md](./PROJECT_ARCHITECTURE.md)
-- [DATABASE_SCHEMA.md](./DATABASE_SCHEMA.md)
-- [SECURITY.md](./SECURITY.md)
-- [AUTHENTICATION.md](./AUTHENTICATION.md)
-- [API_DOCUMENTATION.md](./API_DOCUMENTATION.md)
-- [DEPLOYMENT.md](./DEPLOYMENT.md)
-- [ENVIRONMENT_SETUP.md](./ENVIRONMENT_SETUP.md)
-- [ADMIN_GUIDE.md](./ADMIN_GUIDE.md)
-- [STUDENT_GUIDE.md](./STUDENT_GUIDE.md)
-- [TESTING_REPORT.md](./TESTING_REPORT.md)
-- [IMPLEMENTATION_STATUS.md](./IMPLEMENTATION_STATUS.md)

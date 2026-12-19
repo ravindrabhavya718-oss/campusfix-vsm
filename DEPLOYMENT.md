@@ -34,9 +34,9 @@
 1. Register an administrator account via `/register` (or Supabase Auth Dashboard).
 2. In the Supabase SQL Editor, activate that user's profile and grant `super_admin`:
    ```sql
-   update public.profiles set account_status = 'active', approved_at = now() where email = 'admin@vsm.edu.in';
+   update public.profiles set account_status = 'active', approved_at = now() where email = 'admin@kiet.edu.in';
    insert into public.user_roles (user_id, role, is_active)
-   select id, 'super_admin', true from public.profiles where email = 'admin@vsm.edu.in'
+   select id, 'super_admin', true from public.profiles where email = 'admin@kiet.edu.in'
    on conflict do nothing;
    ```
 

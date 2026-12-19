@@ -7,7 +7,7 @@ All migrations are located in `supabase/migrations/` and execute sequentially (`
 | Table | Purpose | RLS Enforced |
 | --- | --- | --- |
 | `institution_settings` | Institution name, policies, provider flags | Yes |
-| `departments` | VSM College departments configured by Super Admin | Yes |
+| `departments` | KIET College departments configured by Super Admin | Yes |
 | `profiles` | User profile linked 1:1 to `auth.users` + `account_status` | Yes |
 | `user_roles` | Multi-role assignments (`student`, `faculty`, `campus_staff`, `department_admin`, `super_admin`) | Yes |
 | `role_permissions` | Canonical role-to-permission matrix | Yes |

@@ -1,6 +1,6 @@
 -- 0005_seed_defaults.sql
 -- Baseline configurable settings, RBAC permissions matrix, and toggleable default categories.
--- NOTE: No fake student roll numbers, no invented VSM buildings/bus routes, no fake institutional logos.
+-- NOTE: No fake student roll numbers, no invented KIET College buildings/bus routes, no fake institutional logos.
 
 insert into public.institution_settings (
   institution_name,
@@ -8,9 +8,9 @@ insert into public.institution_settings (
   disclaimer_text
 )
 select
-  'VSM College, Ravulapalem',
-  'Ravulapalem, Andhra Pradesh, India',
-  'CampusFix platform configured for VSM College, Ravulapalem. Institutional records, locations, and routes are managed exclusively by verified campus administrators.'
+  'KIET College, Korangi',
+  'Korangi, Andhra Pradesh, India',
+  'CampusFix platform configured for KIET College, Korangi. Institutional records, locations, and routes are managed exclusively by verified campus administrators.'
 where not exists (select 1 from public.institution_settings);
 
 -- Seed RBAC permission matrix

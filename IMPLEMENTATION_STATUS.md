@@ -1,4 +1,4 @@
-# Implementation Status — CampusFix (VSM College, Ravulapalem)
+# Implementation Status — CampusFix (KIET College, Korangi)
 
 ## A. Fully Implemented & Code-Verified Features
 
@@ -23,7 +23,7 @@
 
 ## C. Features Requiring Institutional Authorization & Configuration
 
-- Official VSM College departments, buildings, blocks, classrooms, and laboratories (configurable via `/admin`).
-- Official VSM College bus routes, vehicle numbers, and schedules (configurable via `/transport`).
-- Official VSM College student/faculty/staff rosters (importable via `/admin` CSV Bulk Import or self-registration approval).
+- Official KIET College departments, buildings, blocks, classrooms, and laboratories (configurable via `/admin`).
+- Official KIET College bus routes, vehicle numbers, and schedules (configurable via `/transport`).
+- Official KIET College student/faculty/staff rosters (importable via `/admin` CSV Bulk Import or self-registration approval).
 - Official institutional domain, seal/logo, and deployment hosting authorization.

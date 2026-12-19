@@ -1,5 +1,5 @@
 -- 0001_extensions_and_enums.sql
--- Core extensions and strongly-typed enumerations for CampusFix (VSM College, Ravulapalem)
+-- Core extensions and strongly-typed enumerations for CampusFix (KIET College, Korangi)
 
 create extension if not exists "pgcrypto";
 create extension if not exists "pg_trgm";

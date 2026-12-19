@@ -4,11 +4,11 @@
 -- 1. Institution Settings (Singleton configuration row; never stores private secrets)
 create table if not exists public.institution_settings (
   id uuid primary key default gen_random_uuid(),
-  institution_name text not null default 'VSM College, Ravulapalem',
-  institution_location text not null default 'Ravulapalem, Andhra Pradesh, India',
+  institution_name text not null default 'KIET College, Korangi',
+  institution_location text not null default 'Korangi, Andhra Pradesh, India',
   official_website text,
   support_email text,
-  disclaimer_text text not null default 'CampusFix platform configured for VSM College, Ravulapalem. Official college notices are published only by authorized administrators.',
+  disclaimer_text text not null default 'CampusFix platform configured for KIET College, Korangi. Official college notices are published only by authorized administrators.',
   reopen_window_days integer not null default 7 check (reopen_window_days between 1 and 90),
   max_attachment_mb integer not null default 5 check (max_attachment_mb between 1 and 20),
   allowed_mime_types text[] not null default array['image/jpeg', 'image/png', 'image/webp', 'application/pdf'],

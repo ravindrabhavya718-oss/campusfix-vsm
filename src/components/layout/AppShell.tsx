@@ -1,227 +1,383 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
+  BarChart3,
   Bell,
-  Building2,
-  Bus,
-  ClipboardList,
-  FileWarning,
-  Home,
-  LayoutDashboard,
+  ChevronRight,
+  Command,
+  FilePlus2,
   LogOut,
-  Megaphone,
   Menu,
+  Moon,
   PackageSearch,
   Settings,
-  Shield,
-  Users,
-  BarChart3,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+  Ticket,
+  UserCircle2,
   X,
+  LayoutDashboard,
 } from 'lucide-react';
-import { useAuth } from '../../features/auth/AuthContext';
-import { ROLE_LABELS } from '../../lib/rbac';
-import { env } from '../../lib/env';
-import { getSupabaseClient } from '../../lib/supabase';
-import { ThemeToggle } from '../ui/ThemeToggle';
-import { OfflineBanner } from '../ui/OfflineBanner';
+import React, { useState } from 'react';
+import { useApp } from '../../context/AppContext';
+import type { AppRoute, UserRole } from '../../types';
 
 interface NavItem {
-  to: string;
+  route: AppRoute;
   label: string;
-  icon: typeof Home;
-  visible: boolean;
+  icon: React.ReactNode;
+  badge?: number;
 }
 
-export function AppShell({ children }: { children: ReactNode }) {
-  const { profile, primaryRole, roles, can, signOut } = useAuth();
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const {
+    user,
+    role,
+    theme,
+    activeRoute,
+    unreadCount,
+    tickets,
+    lostFoundItems,
+    navigate,
+    switchRole,
+    logout,
+    toggleTheme,
+    setIsCommandOpen,
+    setIsNotificationsOpen,
+  } = useApp();
+
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-  const location = useLocation();
-  const navigate = useNavigate();
 
-  useEffect(() => {
-    setMobileMenuOpen(false);
-  }, [location.pathname]);
+  const openTicketCount = tickets.filter(
+    (t) => t.status === 'Open' || t.status === 'In Progress',
+  ).length;
+  const activeLfCount = lostFoundItems.filter((i) => !i.resolved).length;
 
-  useEffect(() => {
-    if (!env.isConfigured || !profile) return;
-    const supabase = getSupabaseClient();
-    const fetchUnread = async () => {
-      const { count } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', profile.id)
-        .eq('is_read', false);
-      setUnreadCount(count ?? 0);
-    };
-    void fetchUnread();
-  }, [profile, location.pathname]);
+  const navItems: NavItem[] =
+    role === 'faculty'
+      ? [
+          {
+            route: 'faculty-dashboard',
+            label: 'Analytics',
+            icon: <BarChart3 className="h-4 w-4" />,
+          },
+          {
+            route: 'ticket-triage',
+            label: 'Ticket Triage',
+            icon: <ShieldCheck className="h-4 w-4" />,
+            badge: openTicketCount,
+          },
+          {
+            route: 'lost-found',
+            label: 'Lost & Found',
+            icon: <PackageSearch className="h-4 w-4" />,
+            badge: activeLfCount,
+          },
+          {
+            route: 'submit-ticket',
+            label: 'Report Issue',
+            icon: <FilePlus2 className="h-4 w-4" />,
+          },
+          {
+            route: 'settings',
+            label: 'Settings',
+            icon: <Settings className="h-4 w-4" />,
+          },
+        ]
+      : role === 'guest'
+        ? [
+            {
+              route: 'lost-found',
+              label: 'Lost & Found',
+              icon: <PackageSearch className="h-4 w-4" />,
+              badge: activeLfCount,
+            },
+            {
+              route: 'settings',
+              label: 'Settings',
+              icon: <Settings className="h-4 w-4" />,
+            },
+          ]
+        : [
+            {
+              route: 'student-dashboard',
+              label: 'Overview',
+              icon: <LayoutDashboard className="h-4 w-4" />,
+            },
+            {
+              route: 'submit-ticket',
+              label: 'Report Issue',
+              icon: <FilePlus2 className="h-4 w-4" />,
+            },
+            {
+              route: 'my-tickets',
+              label: 'My Tickets',
+              icon: <Ticket className="h-4 w-4" />,
+              badge: openTicketCount,
+            },
+            {
+              route: 'lost-found',
+              label: 'Lost & Found',
+              icon: <PackageSearch className="h-4 w-4" />,
+              badge: activeLfCount,
+            },
+            {
+              route: 'settings',
+              label: 'Settings',
+              icon: <Settings className="h-4 w-4" />,
+            },
+          ];
 
-  const navItems: NavItem[] = [
-    { to: '/dashboard', label: 'Home Dashboard', icon: Home, visible: true },
-    { to: '/complaints/new', label: 'Report an Issue', icon: FileWarning, visible: can('complaint:create') },
-    { to: '/complaints', label: 'My & Campus Issues', icon: ClipboardList, visible: true },
-    { to: '/lost-found', label: 'Lost & Found', icon: PackageSearch, visible: can('lost_found:participate') },
-    { to: '/notices', label: 'Notices & Alerts', icon: Megaphone, visible: can('notice:read') },
-    { to: '/transport', label: 'Transport & Buses', icon: Bus, visible: can('directory:read') },
-    { to: '/directory', label: 'Campus Directory', icon: Building2, visible: can('directory:read') },
-    {
-      to: '/staff/tasks',
-      label: 'Staff Task Board',
-      icon: LayoutDashboard,
-      visible: roles.includes('campus_staff'),
-    },
-    {
-      to: '/department',
-      label: 'Department Console',
-      icon: Users,
-      visible: roles.includes('department_admin') || roles.includes('super_admin'),
-    },
-    {
-      to: '/analytics',
-      label: 'Analytics & Reports',
-      icon: BarChart3,
-      visible: can('analytics:view'),
-    },
-    {
-      to: '/admin',
-      label: 'Super Admin',
-      icon: Shield,
-      visible: roles.includes('super_admin'),
-    },
-    { to: '/notifications', label: 'Notifications', icon: Bell, visible: true },
-    { to: '/settings', label: 'Profile & Settings', icon: Settings, visible: true },
+  const roles: { id: UserRole; label: string }[] = [
+    { id: 'student', label: 'Student' },
+    { id: 'faculty', label: 'Faculty' },
+    { id: 'guest', label: 'Guest' },
   ];
 
-  const handleSignOut = async () => {
-    await signOut();
-    void navigate('/login', { replace: true });
-  };
+  const renderSidebarContent = (isMobile = false) => (
+    <div className="flex h-full flex-col">
+      {/* Brand */}
+      <button
+        type="button"
+        onClick={() => {
+          navigate('landing');
+          setMobileMenuOpen(false);
+        }}
+        className="flex items-center gap-3 px-2 py-2 text-left"
+      >
+        <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 via-indigo-500 to-fuchsia-500 text-white shadow-glow-cyan">
+          <Sparkles className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-extrabold tracking-tight text-[var(--text-primary)]">
+            KIET <span className="text-gradient">CampusFix</span>
+          </p>
+          <p className="truncate text-[11px] font-medium text-[var(--text-muted)]">
+            KIET College · Korangi
+          </p>
+        </div>
+      </button>
+
+      {/* Role Switcher */}
+      <div className="mt-5 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-1.5">
+        <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-widest text-[var(--text-muted)]">
+          Workspace Role
+        </p>
+        <div className="grid grid-cols-3 gap-1">
+          {roles.map((item) => {
+            const active = role === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  switchRole(item.id);
+                  setMobileMenuOpen(false);
+                }}
+                className={`relative rounded-xl px-2 py-1.5 text-[11px] font-semibold transition ${
+                  active
+                    ? 'text-[var(--text-primary)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId={isMobile ? 'role-pill-mobile' : 'role-pill-desktop'}
+                    className="absolute inset-0 -z-10 rounded-xl border border-cyan-400/40 bg-gradient-to-r from-cyan-500/20 via-violet-500/20 to-fuchsia-500/20 shadow-glow-cyan"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                  />
+                )}
+                {item.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Nav Links */}
+      <nav aria-label="Main navigation" className="mt-5 flex-1 space-y-1.5">
+        {navItems.map((item) => {
+          const active = activeRoute === item.route;
+          return (
+            <button
+              key={item.route}
+              type="button"
+              aria-current={active ? 'page' : undefined}
+              onClick={() => {
+                navigate(item.route);
+                setMobileMenuOpen(false);
+              }}
+              className={`group relative flex w-full items-center gap-3 rounded-2xl px-3.5 py-2.5 text-sm font-medium transition ${
+                active
+                  ? 'text-[var(--text-primary)]'
+                  : 'text-[var(--text-secondary)] hover:bg-[var(--glass-bg-subtle)] hover:text-[var(--text-primary)]'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId={isMobile ? 'nav-glow-mobile' : 'nav-glow-desktop'}
+                  className="absolute inset-0 -z-10 rounded-2xl border border-cyan-400/35 bg-gradient-to-r from-cyan-500/18 via-indigo-500/16 to-fuchsia-500/12 shadow-glow-cyan"
+                  transition={{ type: 'spring', stiffness: 380, damping: 30 }}
+                />
+              )}
+              <span
+                className={
+                  active
+                    ? 'text-[var(--accent-cyan)]'
+                    : 'text-[var(--text-muted)] group-hover:text-[var(--text-primary)]'
+                }
+              >
+                {item.icon}
+              </span>
+              <span className="flex-1 text-left">{item.label}</span>
+              {typeof item.badge === 'number' && item.badge > 0 && (
+                <span className="rounded-full border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-secondary)]">
+                  {item.badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Bottom User Card */}
+      <div className="mt-auto space-y-2 border-t border-[var(--glass-border)] pt-4">
+        <div className="flex items-center gap-3 rounded-2xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] p-2.5">
+          <span
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-xs font-bold text-white ${user.avatarGradient}`}
+          >
+            {user.initials}
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-semibold text-[var(--text-primary)]">{user.name}</p>
+            <p className="truncate text-[11px] text-[var(--text-muted)]">{user.identifier}</p>
+          </div>
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            logout();
+            setMobileMenuOpen(false);
+          }}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[var(--glass-border)] px-3 py-2 text-xs font-medium text-[var(--text-secondary)] transition hover:border-rose-400/40 hover:bg-rose-500/10 hover:text-rose-300"
+        >
+          <LogOut className="h-3.5 w-3.5" />
+          Exit to Portal Gate
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <div className="min-h-dvh flex flex-col">
-      <a href="#main-content" className="skip-link visually-hidden">
-        Skip to main content
-      </a>
+    <div className="relative flex min-h-dvh w-full">
+      {/* Desktop Translucent Sidebar */}
+      <aside className="glass-panel sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-y-0 border-l-0 p-4 lg:flex">
+        {renderSidebarContent(false)}
+      </aside>
 
-      <OfflineBanner />
+      {/* Mobile Drawer Overlay */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-40 flex lg:hidden">
+          <button
+            type="button"
+            aria-label="Close navigation menu"
+            onClick={() => setMobileMenuOpen(false)}
+            className="absolute inset-0 bg-slate-950/65 backdrop-blur-sm"
+          />
+          <aside className="glass-panel-strong relative z-10 flex h-full w-72 max-w-[85vw] flex-col border-y-0 border-l-0 p-4">
+            <button
+              type="button"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-label="Close menu"
+              className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--glass-border)] text-[var(--text-secondary)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            {renderSidebarContent(true)}
+          </aside>
+        </div>
+      )}
 
-      <header className="sticky top-0 z-30 border-b border-[var(--cf-border)] bg-[var(--cf-surface)]/95 backdrop-blur">
-        <div className="max-w-[1400px] mx-auto px-4 h-16 flex items-center justify-between gap-3">
+      {/* Main Content Area */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Glossy Top Navbar */}
+        <header className="glass-panel sticky top-0 z-20 flex h-16 shrink-0 items-center justify-between gap-3 border-x-0 border-t-0 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => setMobileMenuOpen((v) => !v)}
-              aria-expanded={mobileMenuOpen}
-              aria-controls="primary-sidebar"
-              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
-              className="lg:hidden min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg border border-[var(--cf-border)]"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Open navigation menu"
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] text-[var(--text-primary)] lg:hidden"
             >
-              {mobileMenuOpen ? <X aria-hidden="true" className="w-5 h-5" /> : <Menu aria-hidden="true" className="w-5 h-5" />}
+              <Menu className="h-4 w-4" />
             </button>
-            <NavLink to="/dashboard" className="flex items-center gap-2.5 no-underline text-inherit">
-              <img src="/favicon.svg" alt="" width={34} height={34} className="rounded-lg" />
-              <div>
-                <span className="font-extrabold text-base tracking-tight block leading-none">
-                  CampusFix
-                </span>
-                <span className="text-[11px] text-[var(--cf-text-muted)] block mt-0.5">
-                  {env.institutionName}
-                </span>
-              </div>
-            </NavLink>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-[var(--cf-surface-muted)]">
-              {ROLE_LABELS[primaryRole]}
-            </span>
-
-            <NavLink
-              to="/notifications"
-              aria-label={`Notifications (${unreadCount} unread)`}
-              className="relative min-w-11 min-h-11 inline-flex items-center justify-center rounded-lg border border-[var(--cf-border)] bg-[var(--cf-surface-muted)]"
-            >
-              <Bell aria-hidden="true" className="w-4 h-4" />
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-[var(--cf-danger)] text-white text-[10px] font-bold flex items-center justify-center">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
-              )}
-            </NavLink>
-
-            <ThemeToggle />
 
             <button
               type="button"
-              onClick={handleSignOut}
-              aria-label="Sign out"
-              className="cf-btn cf-btn-secondary px-3 text-xs"
+              onClick={() => setIsCommandOpen(true)}
+              className="group flex items-center gap-2.5 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] px-3 py-1.5 text-xs text-[var(--text-muted)] transition hover:border-cyan-400/45 hover:text-[var(--text-primary)] sm:min-w-[260px]"
             >
-              <LogOut aria-hidden="true" className="w-4 h-4" />
-              <span className="hidden sm:inline">Sign out</span>
+              <Command className="h-3.5 w-3.5 text-[var(--accent-cyan)]" />
+              <span className="flex-1 text-left">Search tickets, items, actions...</span>
+              <kbd className="hidden rounded-md border border-[var(--glass-border)] px-1.5 py-0.5 font-mono text-[10px] sm:inline">
+                ⌘K
+              </kbd>
             </button>
           </div>
-        </div>
-      </header>
 
-      <div className="flex-1 max-w-[1400px] w-full mx-auto flex relative">
-        <aside
-          id="primary-sidebar"
-          className={`${
-            mobileMenuOpen ? 'block fixed inset-y-16 inset-inline-start-0 z-40 w-72 shadow-2xl' : 'hidden'
-          } lg:block lg:static lg:w-64 shrink-0 border-r border-[var(--cf-border)] bg-[var(--cf-surface)] p-3 overflow-y-auto`}
-        >
-          <div className="px-3 py-2 mb-2 rounded-xl bg-[var(--cf-surface-muted)]">
-            <p className="text-sm font-bold truncate">{profile?.full_name ?? 'Campus User'}</p>
-            <p className="text-xs text-[var(--cf-text-muted)] truncate">
-              {profile?.institutional_id || profile?.email}
-            </p>
+          <div className="flex items-center gap-2">
+            {/* Theme Toggle */}
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} glass mode`}
+              title={`Switch to ${theme === 'dark' ? 'Light' : 'Dark'} Glass`}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] text-[var(--text-secondary)] transition hover:border-[var(--glass-border-strong)] hover:text-[var(--text-primary)]"
+            >
+              {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4 text-violet-600" />}
+            </button>
+
+            {/* Notifications Bell */}
+            <button
+              type="button"
+              onClick={() => setIsNotificationsOpen(true)}
+              aria-label={`Open notifications (${unreadCount} unread)`}
+              className="relative flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] text-[var(--text-secondary)] transition hover:border-cyan-400/45 hover:text-[var(--text-primary)]"
+            >
+              <Bell className="h-4 w-4" />
+              {unreadCount > 0 && (
+                <span className="absolute right-1.5 top-1.5 flex h-2.5 w-2.5">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cyan-400 opacity-75" />
+                  <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-cyan-400" />
+                </span>
+              )}
+            </button>
+
+            {/* Role / Avatar chip */}
+            <button
+              type="button"
+              onClick={() => navigate('settings')}
+              className="hidden items-center gap-2 rounded-xl border border-[var(--glass-border)] bg-[var(--glass-bg-subtle)] py-1 pl-1.5 pr-3 text-left transition hover:border-[var(--glass-border-strong)] sm:flex"
+            >
+              <span
+                className={`flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br text-[11px] font-bold text-white ${user.avatarGradient}`}
+              >
+                {user.initials}
+              </span>
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                {user.name.split(' ')[0]}
+              </span>
+              <UserCircle2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+            </button>
           </div>
+        </header>
 
-          <nav aria-label="Primary">
-            <ul className="space-y-1 list-none p-0 m-0">
-              {navItems
-                .filter((item) => item.visible)
-                .map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <li key={item.to}>
-                      <NavLink
-                        to={item.to}
-                        className={({ isActive }) =>
-                          `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium no-underline transition-colors ${
-                            isActive
-                              ? 'bg-[var(--cf-brand)] text-[var(--cf-brand-contrast)] font-semibold'
-                              : 'text-[var(--cf-text)] hover:bg-[var(--cf-surface-muted)]'
-                          }`
-                        }
-                      >
-                        <Icon aria-hidden="true" className="w-4 h-4 shrink-0" />
-                        <span>{item.label}</span>
-                      </NavLink>
-                    </li>
-                  );
-                })}
-            </ul>
-          </nav>
-        </aside>
-
-        <main id="main-content" tabIndex={-1} className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8">
+        {/* Page Container */}
+        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </main>
       </div>
-
-      <footer className="border-t border-[var(--cf-border)] bg-[var(--cf-surface)] py-4 px-4 text-xs text-[var(--cf-text-muted)]">
-        <div className="max-w-[1400px] mx-auto flex flex-wrap items-center justify-between gap-2">
-          <span>
-            CampusFix — Configured for {env.institutionName} ({env.institutionLocation})
-          </span>
-          <span>
-            Role-based access enforced via PostgreSQL RLS • Official institutional deployment requires verified admin configuration
-          </span>
-        </div>
-      </footer>
     </div>
   );
 }

@@ -1,9 +1,9 @@
-# Administrator Guide — CampusFix (VSM College, Ravulapalem)
+# Administrator Guide — CampusFix (KIET College, Korangi)
 
 ## Initial Institutional Configuration (Super Administrator)
 
 1. Sign in with your bootstrap `super_admin` account and open **Super Admin** (`/admin`).
-2. **Configure Departments:** Add verified VSM College academic and operational departments (e.g., code, name, contact email).
+2. **Configure Departments:** Add verified KIET College academic and operational departments (e.g., code, name, contact email).
 3. **Configure Campus Locations:** Add verified buildings, blocks, classrooms, laboratories, and facilities (and optional verified GPS coordinates).
 4. **Review Complaint Categories:** Enable, disable, rename, or adjust SLA hours for default categories to match actual campus facilities.
 5. **Configure Transport Routes:** Open **Transport & Buses** (`/transport`) to enter verified bus route codes, vehicle registrations, driver names, and stops.
